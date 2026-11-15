@@ -6,7 +6,6 @@ import { prisma } from "@/lib/prisma";
 import { levelForXp } from "@/lib/gamification/xp";
 import { nextNode } from "@/lib/roadmap";
 import { books } from "@/content/books";
-import { TaglineStrip } from "@/components/marketing/tagline-strip";
 
 export const metadata: Metadata = {
   title: "Dashboard | LOCK.IN",
@@ -224,13 +223,6 @@ export default async function LearnerDashboardPage() {
             </Link>
           </div>
         ) : null}
-
-        <div style={{ marginBlock: "var(--space-2xl)" }} data-reveal="up">
-          <TaglineStrip
-            tone="paper"
-            items={["DAILY MOMENTUM ACTIVE", "RUN SNIPPET IN PLAYGROUND", "EARN 25 XP ON CHECKPOINTS", "CONTINUE LEARNING PATH"]}
-          />
-        </div>
 
         {/* Two-Column: Quick Links & Recent XP History */}
         <div className="cols-2" data-reveal-group style={{ display: "grid", gap: "var(--space-xl)", marginTop: "var(--space-xl)" }}>

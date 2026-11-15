@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
@@ -10,14 +9,10 @@ export const metadata: Metadata = {
 
 import { currentUser } from "@/lib/auth";
 import { Hero } from "@/components/marketing/hero";
-import { TaglineStrip } from "@/components/marketing/tagline-strip";
 import { ScrollStoryline } from "@/components/marketing/scroll-storyline";
 import { TornPaperEdge } from "@/components/brand/torn-paper";
+import { ExploreSection } from "@/components/marketing/explore-section";
 import { books } from "@/content/books";
-import { BADGES } from "@/content/badges";
-import { REWARDS } from "@/content/rewards";
-import { PLANS } from "@/content/plans";
-import { priceLabel } from "@/lib/format";
 
 /**
  * The landing page.
@@ -71,16 +66,6 @@ function libraryFacts() {
 
 const FACTS = libraryFacts();
 
-
-const QUEST_KINDS = [
-  { kind: "Quiz", body: "A checkpoint with explanations and XP." },
-  { kind: "GitHub repo", body: "A starter repository, checked when you push." },
-  { kind: "Bank soal", body: "A drill set for the chapter's syntax." },
-];
-
-const REWARD_FLOOR = Math.min(...REWARDS.map((reward) => reward.costXp));
-const REWARD_CEILING = Math.max(...REWARDS.map((reward) => reward.costXp));
-
 const FIRST_QUEST = books[0].quests[0];
 
 export default async function HomePage() {
@@ -91,23 +76,15 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      <TaglineStrip
-        tone="paper"
-        items={[
-          "10–15 PAGES PER BOOK",
-          "100% RUNNABLE CODE",
-          "INTEGRATED CHECKPOINTS",
-          "WASM WORKBENCH",
-          "ZERO SUBSCRIPTION TRAPS",
-        ]}
-      />
       <TornPaperEdge variant="paper-to-dark" index={0} />
       <ScrollStoryline
         books={books}
         firstQuest={FIRST_QUEST}
         facts={FACTS}
       />
-      <TornPaperEdge variant="paper-to-dark" index={4} />
+      <TornPaperEdge variant="dark-to-paper" index={4} />
+      <ExploreSection />
+      <TornPaperEdge variant="paper-to-dark" index={1} />
     </>
   );
 }

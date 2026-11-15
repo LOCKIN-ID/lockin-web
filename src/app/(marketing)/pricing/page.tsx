@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import {
   PLANS,
   PRICELIST_PLANS,
-  CUSTOM_SERVICES,
   PLAN_FEATURES,
   type PlanId,
 } from "@/content/plans";
 import { InteractivePricingTable } from "@/components/marketing/interactive-pricing-table";
-import { TaglineStrip } from "@/components/marketing/tagline-strip";
 
 import "./pricing.css";
 
@@ -72,13 +69,6 @@ export default function PricingPage() {
           <InteractivePricingTable plans={PRICELIST_PLANS} />
         </div>
       </section>
-
-      <TaglineStrip
-        tone="mint"
-        direction="reverse"
-        speed="fast"
-        items={["FREE FOREVER TIER", "ONE-TIME PURCHASE", "30-DAY REFUND WINDOW", "UNLIMITED RUNTIME ACCESS", "PERMANENT STUDY MATERIALS"]}
-      />
 
       <section className="section">
         <div className="container">

@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 
 import "./books.css";
 import { books } from "@/content/books";
-import { TaglineStrip } from "@/components/marketing/tagline-strip";
 import { BookManualCard, type BookSampleSnippet } from "@/components/marketing/book-manual-card";
 export const metadata: Metadata = {
   title: "E-Books & Interactive Manuals | LOCK.IN",
@@ -134,14 +133,6 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
             </ul>
           </div>
         </header>
-
-        {/* Animated Feature Strip */}
-        <div style={{ marginBlock: "var(--space-md)" }} data-reveal="up">
-          <TaglineStrip
-            tone="paper"
-            items={["15 TO 25 PAGES PER BOOK", "100% RUNNABLE CODE", "INTEGRATED CHECKPOINTS", "STARTER REPOSITORIES", "SOCRATIC HINTS"]}
-          />
-        </div>
 
         {/* Books Catalogue Grid */}
         <div className="catalogue" data-reveal-group>

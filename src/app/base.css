@@ -41,11 +41,11 @@ strong, b { font-weight: 600; }
 
 h1, h2 {
   margin: 0;
-  font-family: var(--font-valorant), var(--font-display);
+  font-family: var(--font-display);
   font-weight: 800;
   font-synthesis: none;
-  letter-spacing: 0.02em;
-  line-height: 1.08;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;

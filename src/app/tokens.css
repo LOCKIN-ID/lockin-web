@@ -23,8 +23,8 @@
   --color-error: oklch(48% 0.17 27);
   --color-success: oklch(46% 0.1 152);
 
-  --font-title: var(--font-valorant), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-display);
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-body);
   --font-code: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
