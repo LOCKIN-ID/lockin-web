@@ -442,6 +442,38 @@
     border-color: var(--color-ink);
   }
 
+  /* ---- Pre-paint state for a tab whose curtain already played ----
+     app/layout.tsx puts `intro-seen` on <html> before the first paint when this tab has
+     already shown the landing curtain, so the revealed chamber paints in that first
+     frame instead of the dark stage. Every value below mirrors its `is-unlocked` /
+     `is-expanded` counterpart exactly, so React adopting the same state changes nothing
+     on screen; React then drops the class and owns the chamber again. */
+  html.intro-seen .hero-chamber .hero-dark-stage {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  html.intro-seen .hero-chamber .hero-radial-canvas {
+    background-color: var(--color-paper);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    pointer-events: auto;
+  }
+
+  html.intro-seen .hero-chamber .hero-seq-item,
+  html.intro-seen .hero-chamber .hero-monumental-lead,
+  html.intro-seen .hero-chamber .hero-monumental-actions {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* The chrome waits for the curtain through `is-hidden`; on a seen tab there is no
+     curtain left to wait for, and React shows it before dropping the class. */
+  html.intro-seen .masthead.is-hidden {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
   .btn--outline-paper {
     background: var(--color-paper-2);
     color: var(--color-ink);

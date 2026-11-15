@@ -6,6 +6,7 @@ import { Space_Grotesk, Plus_Jakarta_Sans, Archivo, Inter, JetBrains_Mono } from
 import { Reveal } from "@/components/motion/reveal";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { SectionScroller } from "@/components/motion/section-scroller";
+import { INTRO_PRE_PAINT_SCRIPT } from "@/lib/intro";
 
 import "./globals.css";
 
@@ -47,9 +48,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       data-scroll-behavior="smooth"
       className={`${valorant.variable} ${spaceGrotesk.variable} ${plusJakarta.variable} ${archivo.variable} ${inter.variable} ${jetbrains.variable}`}
-      // The inline script below adds `.js` to this element before hydration, which
-      // is the documented pattern for content that must stay readable without
-      // scripting: an inline script plus this suppression on the element it edits.
+      // The inline scripts at the top of <body> edit this element before hydration
+      // (the `.js` hint and the landing-curtain hint), which is the documented pattern
+      // for content that must stay readable without scripting: an inline script plus
+      // this suppression on the element it edits.
       suppressHydrationWarning
     >
       <body>
@@ -58,6 +60,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           // Hallmark 62: reveal patterns hide only under `.js`, so the page reads
           // with scripting off.
           dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
+        />
+        <script
+          // Before the first paint: a tab that already showed the landing curtain gets
+          // the revealed chamber in that same frame, not a flash of the dark stage.
+          dangerouslySetInnerHTML={{ __html: INTRO_PRE_PAINT_SCRIPT }}
         />
         <SmoothScroll />
         <SectionScroller />

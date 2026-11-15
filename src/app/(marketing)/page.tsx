@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: {
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
   },
 };
 
+import { currentUser } from "@/lib/auth";
 import { Hero } from "@/components/marketing/hero";
 import { TaglineStrip } from "@/components/marketing/tagline-strip";
 import { ScrollStoryline } from "@/components/marketing/scroll-storyline";
@@ -81,7 +83,11 @@ const REWARD_CEILING = Math.max(...REWARDS.map((reward) => reward.costXp));
 
 const FIRST_QUEST = books[0].quests[0];
 
-export default function HomePage() {
+export default async function HomePage() {
+  // A signed-in reader already has a dashboard: the landing page and its curtain
+  // are for guests, so send them straight to their own view.
+  if (await currentUser()) redirect("/app");
+
   return (
     <>
       <Hero />
