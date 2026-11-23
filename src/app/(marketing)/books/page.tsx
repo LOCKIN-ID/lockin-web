@@ -3,50 +3,14 @@ import type { Metadata } from "next";
 
 import "./books.css";
 import { books } from "@/content/books";
-import { BookManualCard, type BookSampleSnippet } from "@/components/marketing/book-manual-card";
+import { BookShelfCatalog } from "@/components/marketing/book-shelf-catalog";
+
 export const metadata: Metadata = {
-  title: "E-Books & Interactive Manuals | LOCK.IN",
-  description: "Short, high-density, interactive e-books for developers. 15 to 25 pages, runnable snippets, physical QR quests, and integrated checkpoints.",
+  title: "Katalog E-Books & Interactive Manuals | LOCK.IN",
+  description:
+    "Katalog seri e-book interaktif untuk developer. 15-25 halaman padat, sandbox 4 bahasa di peramban, tantangan QR fisik, dan sistem bimbingan Socratic AI.",
 };
 
-const COVER_MAP: Record<string, string> = {
-  beginner: "/ebooks/cover-beginner.png",
-  intermediate: "/ebooks/cover-intermediate.png",
-  expert: "/ebooks/cover-expert.png",
-};
-
-const TIER_NUMBERS: Record<string, string> = {
-  beginner: "TIER 01",
-  intermediate: "TIER 02",
-  expert: "TIER 03",
-};
-
-const BOOK_TOPICS: Record<string, string[]> = {
-  beginner: ["HTML5 Structure", "CSS Cascade", "Box Model", "Forms & Input"],
-  intermediate: ["Modern JavaScript", "DOM API", "Interactive State", "Event Dispatch"],
-  expert: ["Python Automation", "BusyBox WASM", "Regex Pipelines", "Idempotent Cron"],
-};
-
-const BOOK_SNIPPETS: Record<string, BookSampleSnippet> = {
-  beginner: {
-    lang: "html",
-    code: `<h1>LOCK.IN</h1>\n<p>Two tags, two boxes.</p>\n<button>Run inside browser</button>`,
-    caption: "Edit tag HTML langsung dan lihat perubahannya seketika.",
-    runtime: "Browser HTML Sandbox",
-  },
-  intermediate: {
-    lang: "js",
-    code: `const value = 12 + 5;\nconsole.log(value, typeof value);\n// output: 17 number`,
-    caption: "Evaluasi state & event dispatch di sandbox worker mandiri.",
-    runtime: "JS Web Worker Sandbox",
-  },
-  expert: {
-    lang: "shell",
-    code: `pwd\nls -a /home/student\npython3 script.py | grep "CRITICAL"`,
-    caption: "Pipeline automasi Linux BusyBox WASM & Python Pyodide.",
-    runtime: "Linux BusyBox WASM & Pyodide",
-  },
-};
 interface BooksPageProps {
   searchParams: Promise<{ tier?: string }>;
 }
@@ -55,112 +19,42 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
   const { tier } = await searchParams;
   const activeTier = tier?.toLowerCase() ?? "all";
 
-  const filteredBooks = activeTier === "all"
-    ? books
-    : books.filter((b) => b.tier.toLowerCase() === activeTier);
-
   return (
-    <div className="section">
+    <div className="section books-page-section">
       <div className="container">
-        {/* Modern Split Hero */}
-        <header className="books-hero" data-reveal="up">
-          <div className="books-hero__main">
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2xs)", marginBottom: "var(--space-xs)" }}>
-              <span className="chip" style={{ background: "var(--color-paper-2)", color: "var(--color-forest)", fontWeight: 700 }}>
-                Curated Developer Series
-              </span>
-              <span className="chip" style={{ background: "transparent", color: "var(--color-ink-2)" }}>
-                15 to 25 Pages Each
-              </span>
-            </div>
+        {/* Main 3D Bookshelf Catalog */}
+        <BookShelfCatalog books={books} initialTier={activeTier} />
 
-            <h1>Practical code, <span className="highlight-mint">zero fluff</span>.</h1>
-            <p className="books-hero__lead">
-              Every concept is tested by running real code in your browser.
+        {/* Bundle Upsell Callout Banner */}
+        <section className="books-bundle-banner" data-reveal="up">
+          <div className="books-bundle-banner__content">
+            <span className="books-bundle-banner__badge">PENAWARAN SPESIAL</span>
+            <h2 className="books-bundle-banner__title">
+              Miliki Semua Seri Lengkap Hanya <span className="highlight-mint">Rp20.000</span>
+            </h2>
+            <p className="books-bundle-banner__desc">
+              Dapatkan akses langsung seluruh seri modul dari Beginner, Intermediate, hingga Expert tanpa perlu membeli satuan. Termasuk pembaruan edisi selamanya dan akses penuh ke playground.
             </p>
-
-            <nav className="books-hero__rail" aria-label="Filter catalogue by tier">
-              <Link
-                href="/books"
-                className="chip"
-                aria-current={activeTier === "all" ? "page" : undefined}
-              >
-                All tiers ({books.length})
-              </Link>
-              <Link
-                href="/books?tier=beginner"
-                className="chip"
-                aria-current={activeTier === "beginner" ? "page" : undefined}
-              >
-                Beginner (Free)
-              </Link>
-              <Link
-                href="/books?tier=intermediate"
-                className="chip"
-                aria-current={activeTier === "intermediate" ? "page" : undefined}
-              >
-                Intermediate
-              </Link>
-              <Link
-                href="/books?tier=expert"
-                className="chip"
-                aria-current={activeTier === "expert" ? "page" : undefined}
-              >
-                Expert
-              </Link>
-            </nav>
           </div>
 
-          <div className="books-hero__deck">
-            <h3 className="books-hero__deck-title">The LOCK.IN Standard</h3>
-            <ul className="books-hero__features">
-              <li className="books-hero__feature-item">
-                <span className="books-hero__feature-pill">15-25 P</span>
-                <span>Strictly bounded scope without theoretical padding or redundant filler.</span>
-              </li>
-              <li className="books-hero__feature-item">
-                <span className="books-hero__feature-pill">WASM</span>
-                <span>4 in-browser runtimes: HTML, JavaScript, Python Pyodide, and Linux BusyBox.</span>
-              </li>
-              <li className="books-hero__feature-item">
-                <span className="books-hero__feature-pill">QR</span>
-                <span>Physical print chapter QR codes link directly to interactive quest repos.</span>
-              </li>
-              <li className="books-hero__feature-item">
-                <span className="books-hero__feature-pill">AI</span>
-                <span>Socratic coach offers step-by-step hint ladders without spoiling solutions.</span>
-              </li>
-            </ul>
+          <div className="books-bundle-banner__action">
+            <Link href="/pricing" className="btn btn--accent books-bundle-banner__btn">
+              Beli Paket Bundle
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </Link>
+            <span className="books-bundle-banner__subtext">Hemat hingga 85% dibanding beli satuan</span>
           </div>
-        </header>
-
-        {/* Books Catalogue Grid */}
-        <div className="catalogue" data-reveal-group>
-          {filteredBooks.map((book) => (
-            <BookManualCard
-              key={book.slug}
-              book={book}
-              coverSrc={COVER_MAP[book.slug] ?? "/ebooks/cover-lockin.png"}
-              tierNumber={TIER_NUMBERS[book.slug] ?? "TIER"}
-              topics={BOOK_TOPICS[book.slug] ?? []}
-              snippet={
-                BOOK_SNIPPETS[book.slug] ?? {
-                  lang: "code",
-                  code: "// Code snippet",
-                  caption: "Runnable code snippet",
-                  runtime: "Browser Sandbox",
-                }
-              }
-            />
-          ))}
-        </div>
+        </section>
 
         {/* Value Proposition Deck */}
         <section className="books-ecosystem" data-reveal="up">
           <div className="books-ecosystem__head">
-            <h2>Built for the <span className="highlight-mint">new developer era</span></h2>
+            <h2>Standar Kualitas <span className="highlight-mint">LOCK.IN</span></h2>
             <p style={{ color: "var(--color-ink-2)", maxWidth: "60ch", margin: "var(--space-2xs) auto 0" }}>
-              Why reading a LOCK.IN book feels completely different from a standard programming manual.
+              Buku yang dirancang dari nol untuk cara kerja developer modern.
             </p>
           </div>
 
@@ -168,28 +62,28 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
             <div className="books-ecosystem__card">
               <h4>In-Browser Execution</h4>
               <p>
-                Every code sample runs directly in your browser. Experiment with HTML, JavaScript, Python Pyodide, and Linux BusyBox WASM without installing tools.
+                Setiap baris kode diuji dan dieksekusi langsung di peramban Anda. Eksperimen dengan HTML, JavaScript, Python Pyodide, dan Linux BusyBox WASM tanpa ribet konfigurasi lokal.
               </p>
             </div>
 
             <div className="books-ecosystem__card">
               <h4>Physical QR Bridges</h4>
               <p>
-                Reading offline? Every printed chapter includes high-resolution QR codes that launch GitHub starter repos, quiz challenges, and live coding exercises.
+                Membaca versi cetak? Setiap bab dilengkapi kode QR presisi tinggi yang langsung membuka repositori starter GitHub, kuis interaktif, dan simulasi lab peramban.
               </p>
             </div>
 
             <div className="books-ecosystem__card">
               <h4>Socratic AI Hints</h4>
               <p>
-                Our AI coach refuses to spoon-feed answers. It diagnoses confusion, clarifies intent, and provides structured hints to let you discover the solution yourself.
+                Asisten AI kami tidak langsung memberikan jawaban instan. Sistem mendiagnosis kebingungan Anda dan memandu langkah demi langkah agar pemahaman terbangun kokoh.
               </p>
             </div>
 
             <div className="books-ecosystem__card">
-              <h4>XP and Verified Badges</h4>
+              <h4>XP &amp; Verified Badges</h4>
               <p>
-                Earn experience points for completed checkpoints and daily reading streaks. Redeem XP for cheatsheets and course coupons in the reward store.
+                Dapatkan poin pengalaman untuk setiap checkpoint bab yang selesai. Kumpulkan streak harian dan tukarkan XP untuk cheatsheet sintaks esensial.
               </p>
             </div>
           </div>
