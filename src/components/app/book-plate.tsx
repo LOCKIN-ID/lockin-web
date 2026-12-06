@@ -1,12 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import type { BookContent } from "@/content/types";
 import { priceLabel } from "@/lib/format";
 
+/** Covers are declared per surface, as the catalogue, the book page and the PDF do. */
+const COVER_MAP: Record<string, string> = {
+  beginner: "/ebooks/cover-beginner.png",
+  intermediate: "/ebooks/cover-intermediate.png",
+  expert: "/ebooks/cover-expert.png",
+};
+const FALLBACK_COVER = "/ebooks/cover-lockin.png";
+
 export interface BookPlateProps {
   book: BookContent;
-  /** 1-based position in the shelf; the jacket prints it as `01`, `02`, `03`. */
-  index: number;
   /** Where the action goes: the reader for an open book, `/pricing` for a locked one. */
   href: string;
   unlocked: boolean;
@@ -21,7 +28,6 @@ export interface BookPlateProps {
 
 export function BookPlate({
   book,
-  index,
   href,
   unlocked,
   done,
@@ -37,17 +43,22 @@ export function BookPlate({
       className={`bookplate bookplate--${book.slug}${unlocked ? "" : " bookplate--locked"}`}
     >
       <Link href={href} className="bookplate__cover">
-        <span className="bookplate__tier">{book.levelLabel}</span>
-        <span className="bookplate__num" aria-hidden="true">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <span className="bookplate__body">
-          <span className="bookplate__title">{book.title}</span>
-          <span className="bookplate__meta">
-            {book.chapters.length} bab · {total} bagian
-          </span>
-        </span>
+        <Image
+          src={COVER_MAP[book.slug] ?? FALLBACK_COVER}
+          alt={`Sampul ${book.title}`}
+          width={368}
+          height={515}
+          sizes="(min-width: 64rem) 360px, (min-width: 48rem) 45vw, 90vw"
+        />
       </Link>
+
+      <div className="bookplate__body">
+        <span className="bookplate__tier">{book.levelLabel}</span>
+        <span className="bookplate__title">{book.title}</span>
+        <span className="bookplate__meta">
+          {book.chapters.length} bab · {total} bagian
+        </span>
+      </div>
 
       {note ? <p className="bookplate__note">{note}</p> : null}
 
@@ -59,7 +70,7 @@ export function BookPlate({
             </span>
             <span>{pct}%</span>
           </p>
-          {/* The row is reserved at 0% too, so every jacket's footer sits on one line. */}
+          {/* The row is reserved at 0% too, so every plate's footer sits on one line. */}
           <div className="bar" aria-hidden="true" style={pct > 0 ? undefined : { visibility: "hidden" }}>
             <span className="bar__fill" style={{ width: `${pct}%` }} />
           </div>

@@ -51,7 +51,7 @@ export default async function LibraryPage() {
       </header>
 
       <div className="cols-3">
-        {books.map((book, index) => {
+        {books.map((book) => {
           const open = isOpen(book.slug);
           const total = book.chapters.reduce((sum, ch) => sum + ch.sections.length, 0);
 
@@ -59,7 +59,6 @@ export default async function LibraryPage() {
             <BookPlate
               key={book.slug}
               book={book}
-              index={index}
               href={open ? `/app/books/${book.slug}` : "/pricing"}
               unlocked={open}
               done={progressBySlug[book.slug] ?? 0}

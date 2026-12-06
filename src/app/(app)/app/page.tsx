@@ -156,14 +156,13 @@ export default async function LearnerDashboardPage() {
           </Link>
         </div>
         <div className="cols-3">
-          {books.map((book, index) => {
+          {books.map((book) => {
             const open = isOpen(book.slug);
             const total = book.chapters.reduce((sum, c) => sum + c.sections.length, 0);
             return (
               <BookPlate
                 key={book.slug}
                 book={book}
-                index={index}
                 href={open ? `/app/books/${book.slug}` : "/pricing"}
                 unlocked={open}
                 done={progressByBook[book.slug] ?? 0}
