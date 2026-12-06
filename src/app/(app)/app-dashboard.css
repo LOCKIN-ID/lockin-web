@@ -573,21 +573,20 @@
    ghost numeral and the title carry the book's identity, so no artwork is
    needed and nothing has to be generated. */
 
-.plate {
+.bookplate {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
   min-width: 0;
 }
 
-.plate__cover {
+.bookplate__cover {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-2xs);
-  min-height: 170px;
-  aspect-ratio: 4 / 3;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  aspect-ratio: 4 / 5;
   padding: var(--space-md);
   overflow: hidden;
   border: var(--rule-hair) solid var(--color-forest-deep);
@@ -598,65 +597,97 @@
   transition: border-color var(--dur-short) var(--ease-out);
 }
 
-.plate__cover:hover {
+/* One mark per series, as on the catalogue shelf: the tier label and its square
+   carry the colour, the jacket edge stays a hairline. */
+
+.bookplate__cover:hover {
   border-color: var(--color-accent);
 }
 
-.plate__num {
-  position: absolute;
-  top: var(--space-2xs);
-  right: var(--space-sm);
+.bookplate__num {
+  margin: auto;
   font-family: var(--font-display);
   font-weight: var(--display-weight);
-  font-size: clamp(3rem, 5vw, 4.25rem);
+  font-size: clamp(3rem, 5vw, 4.5rem);
   line-height: 0.8;
   letter-spacing: var(--tracking-display);
-  color: color-mix(in oklab, var(--color-paper) 15%, transparent);
+  color: color-mix(in oklab, var(--color-paper) 16%, transparent);
 }
 
-.plate__tier {
+.bookplate__tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
   font-size: var(--text-xs);
   font-weight: 600;
   color: color-mix(in oklab, var(--color-accent) 62%, var(--color-paper));
 }
 
-.plate__title {
+.bookplate__tier::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.bookplate--intermediate .bookplate__tier {
+  color: color-mix(in oklab, var(--color-taupe) 72%, var(--color-paper));
+}
+
+.bookplate--expert .bookplate__tier {
+  color: var(--color-paper);
+}
+
+.bookplate__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.bookplate__title {
   font-family: var(--font-display);
   font-weight: var(--display-weight);
   font-size: var(--text-title);
   line-height: 1.05;
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
+  /* Four lines is the jacket's title box; the cover never grows. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 
-.plate__meta {
+.bookplate__meta {
   font-size: var(--text-xs);
   color: color-mix(in oklab, var(--color-paper) 68%, transparent);
 }
 
-.plate--locked .plate__cover {
+.bookplate--locked .bookplate__cover {
   border-color: var(--color-rule);
   background: var(--color-paper-2);
   color: var(--color-ink);
 }
 
-.plate--locked .plate__cover:hover {
+.bookplate--locked .bookplate__cover:hover {
   border-color: var(--color-muted);
 }
 
-.plate--locked .plate__num {
-  color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+.bookplate--locked .bookplate__num {
+  color: color-mix(in oklab, var(--color-ink) 18%, transparent);
 }
 
-.plate--locked .plate__tier {
+.bookplate--locked .bookplate__tier {
   color: var(--color-muted);
 }
 
-.plate--locked .plate__meta {
+.bookplate--locked .bookplate__meta {
   color: var(--color-muted);
 }
 
-.plate__note {
+.bookplate__note {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -669,7 +700,7 @@
   color: var(--color-ink-2);
 }
 
-.plate__progress {
+.bookplate__progress {
   display: flex;
   justify-content: space-between;
   gap: var(--space-sm);
@@ -681,11 +712,13 @@
 
 
 
-.plate__foot {
+.bookplate__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 

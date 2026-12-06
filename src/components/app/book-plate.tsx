@@ -5,7 +5,7 @@ import { priceLabel } from "@/lib/format";
 
 export interface BookPlateProps {
   book: BookContent;
-  /** 1-based position in the shelf; the cover prints it as `01`, `02`, `03`. */
+  /** 1-based position in the shelf; the jacket prints it as `01`, `02`, `03`. */
   index: number;
   /** Where the action goes: the reader for an open book, `/pricing` for a locked one. */
   href: string;
@@ -33,37 +33,42 @@ export function BookPlate({
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   return (
-    <article className={unlocked ? "plate" : "plate plate--locked"}>
-      <Link href={href} className="plate__cover">
-        <span className="plate__num" aria-hidden="true">
+    <article
+      className={`bookplate bookplate--${book.slug}${unlocked ? "" : " bookplate--locked"}`}
+    >
+      <Link href={href} className="bookplate__cover">
+        <span className="bookplate__tier">{book.levelLabel}</span>
+        <span className="bookplate__num" aria-hidden="true">
           {String(index + 1).padStart(2, "0")}
         </span>
-        <span className="plate__tier">{book.levelLabel}</span>
-        <span className="plate__title">{book.title}</span>
-        <span className="plate__meta">
-          {book.chapters.length} bab · {total} bagian
+        <span className="bookplate__body">
+          <span className="bookplate__title">{book.title}</span>
+          <span className="bookplate__meta">
+            {book.chapters.length} bab · {total} bagian
+          </span>
         </span>
       </Link>
 
-      {note ? <p className="plate__note">{note}</p> : null}
+      {note ? <p className="bookplate__note">{note}</p> : null}
 
       {unlocked ? (
         <>
-          <p className="plate__progress">
+          <p className="bookplate__progress">
             <span>
               {done} / {total} bagian
             </span>
             <span>{pct}%</span>
           </p>
-          <div className="bar" aria-hidden="true">
+          {/* The row is reserved at 0% too, so every jacket's footer sits on one line. */}
+          <div className="bar" aria-hidden="true" style={pct > 0 ? undefined : { visibility: "hidden" }}>
             <span className="bar__fill" style={{ width: `${pct}%` }} />
           </div>
         </>
       ) : (
-        <p className="plate__progress">Sekali bayar {priceLabel(price)}</p>
+        <p className="bookplate__progress">Sekali bayar {priceLabel(price)}</p>
       )}
 
-      <div className="plate__foot">
+      <div className="bookplate__foot">
         <Link href={`/books/${book.slug}`} className="text-link">
           Detail
         </Link>
