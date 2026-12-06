@@ -148,7 +148,10 @@ export function ChatPreview() {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            <Link href="/login?next=/chat" className="btn btn--sm">
+            <Link
+              href={`/login?next=${encodeURIComponent("/app/playground?mentor=1")}`}
+              className="btn btn--sm"
+            >
               Login
             </Link>
             <Link href="/register" className="btn btn--quiet btn--sm">

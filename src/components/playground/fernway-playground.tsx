@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { MentorPanel } from "@/components/chat/mentor-panel";
 import { ShareButton } from "@/components/playground/share-button";
@@ -49,6 +56,10 @@ export interface FernwayPlaygroundProps {
   userId?: string;
   initialSnippets?: SavedSnippetItem[];
   initialLessonId?: string;
+  /** "app" fills the signed-in workspace; "public" keeps the marketing studio band. */
+  host?: "app" | "public";
+  /** `?mentor=1`: open the mentor on arrival, at any width. */
+  initialMentorOpen?: boolean;
 }
 
 type LangFilter = "all" | PanelLang;
@@ -163,11 +174,27 @@ function listHomeFiles(store: ShellStore): LabFileEntry[] {
   }
 }
 
+// A workspace wide enough for two columns starts with the mentor already beside the
+// editor; narrower screens open it from the rail instead of covering the code. Read as
+// an external store, so the first paint is server-safe and no effect sets state.
+const WIDE_QUERY = "(min-width: 64rem)";
+
+function subscribeWide(onChange: () => void) {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const getWideSnapshot = () => window.matchMedia(WIDE_QUERY).matches;
+const getWideServerSnapshot = () => false;
+
 export function FernwayPlayground({
   lessons,
   userId,
   initialSnippets = [],
   initialLessonId,
+  host = "public",
+  initialMentorOpen = false,
 }: FernwayPlaygroundProps) {
   const allLessons = useMemo(
     () => (lessons.length > 0 ? lessons : STARTER_LESSONS),
@@ -212,8 +239,17 @@ export function FernwayPlayground({
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Socratic mentor side panel; shares /api/ai/chat with the full chat page.
-  const [aiOpen, setAiOpen] = useState(false);
+  // Socratic mentor side panel; shares /api/ai/chat with the playground. `null` means
+  // the host default still decides; an explicit open or close wins for the visit.
+  const [mentorChoice, setMentorChoice] = useState<boolean | null>(
+    initialMentorOpen ? true : null,
+  );
+  const wideViewport = useSyncExternalStore(
+    subscribeWide,
+    getWideSnapshot,
+    getWideServerSnapshot,
+  );
+  const aiOpen = mentorChoice ?? (host === "app" && wideViewport);
 
   // Interactive Shell Store & REPL State
   const [shellStore, setShellStore] = useState<ShellStore | null>(null);
@@ -408,7 +444,7 @@ export function FernwayPlayground({
     if (!aiOpen || isFullscreen) return;
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setAiOpen(false);
+      if (e.key === "Escape") setMentorChoice(false);
     }
 
     window.addEventListener("keydown", onKeyDown);
@@ -818,11 +854,6 @@ export function FernwayPlayground({
     }
   }
 
-  const chatHref =
-    activeLesson.bookSlug !== "starter"
-      ? `/chat?book=${encodeURIComponent(activeLesson.bookSlug)}`
-      : "/chat";
-
   const activeFilterIdx = FILTER_CYCLE.indexOf(filterLang);
   const nextFilter = FILTER_CYCLE[(activeFilterIdx + 1) % FILTER_CYCLE.length];
   const activeSortIdx = SORT_CYCLE.indexOf(sortMode);
@@ -830,7 +861,7 @@ export function FernwayPlayground({
 
   const studioNode = (
     <div
-      className={`fw-app ${sidebarOpen ? "" : "is-collapsed"} ${mobileFilesOpen ? "is-drawer-open" : ""} ${isFullscreen ? "is-fullscreen" : ""} ${aiOpen ? "is-ai-open" : ""}`}
+      className={`fw-app ${host === "app" ? "is-app " : ""}${sidebarOpen ? "" : "is-collapsed"} ${mobileFilesOpen ? "is-drawer-open" : ""} ${isFullscreen ? "is-fullscreen" : ""} ${aiOpen ? "is-ai-open" : ""}`}
       data-testid="fernway-playground"
       data-lenis-prevent
     >
@@ -906,7 +937,7 @@ export function FernwayPlayground({
         <button
           type="button"
           className={`fw-rail__btn ${aiOpen ? "is-selected" : ""}`}
-          onClick={() => setAiOpen((prev) => !prev)}
+          onClick={() => setMentorChoice(!aiOpen)}
           aria-pressed={aiOpen}
           aria-label="Buka panel Mentor AI Socratic"
           title="Mentor AI Socratic"
@@ -1199,7 +1230,7 @@ export function FernwayPlayground({
             type="button"
             className="fw-ai-link"
             aria-pressed={aiOpen}
-            onClick={() => setAiOpen((prev) => !prev)}
+            onClick={() => setMentorChoice(!aiOpen)}
           >
             {aiOpen ? "Sembunyikan Mentor" : <>Tanya Mentor AI &rarr;</>}
           </button>
@@ -1586,14 +1617,13 @@ export function FernwayPlayground({
               language: MENTOR_FENCE_LANG[lang],
               code,
             }}
-            chatHref={chatHref}
-            onClose={() => setAiOpen(false)}
+            onClose={() => setMentorChoice(false)}
           />
           <button
             type="button"
             className="fw-ai-backdrop"
             aria-label="Tutup panel mentor"
-            onClick={() => setAiOpen(false)}
+            onClick={() => setMentorChoice(false)}
           />
         </>
       ) : null}

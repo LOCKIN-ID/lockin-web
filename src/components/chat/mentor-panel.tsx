@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Bot, FileCode2, PanelRightClose, Sparkles, User } from "lucide-react";
 
 import { ThinkingShimmer } from "@/components/agents/loading-states";
@@ -35,8 +34,6 @@ export interface MentorPanelProps {
   lesson: MentorPanelLesson;
   /** Active editor buffer, sent with every prompt while the chip is on. */
   code: MentorCodeAttachment;
-  /** Where the full-screen chat workspace lives, for `chatHref`. */
-  chatHref: string;
   onClose: () => void;
 }
 
@@ -67,7 +64,7 @@ function isChatModelOption(value: unknown): value is ChatModelOption {
   return typeof candidate.id === "string" && typeof candidate.label === "string";
 }
 
-export function MentorPanel({ lesson, code, chatHref, onClose }: MentorPanelProps) {
+export function MentorPanel({ lesson, code, onClose }: MentorPanelProps) {
   const [models, setModels] = useState<ChatModelOption[]>([]);
   const [attachCode, setAttachCode] = useState(true);
 
@@ -141,9 +138,6 @@ export function MentorPanel({ lesson, code, chatHref, onClose }: MentorPanelProp
           </div>
         </div>
         <div className="fw-mentor__actions">
-          <Link href={chatHref} className="fw-mentor__link">
-            Halaman penuh
-          </Link>
           <button
             type="button"
             className="fw-mentor__close"

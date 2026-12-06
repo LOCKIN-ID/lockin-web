@@ -7,6 +7,7 @@ import { PageHeaderBand } from "@/components/marketing/page-header-band";
 import { TornPaperEdge } from "@/components/brand/torn-paper";
 import { FernwayPlayground } from "@/components/playground/fernway-playground";
 import { PlaygroundPreview } from "@/components/playground/playground-preview";
+import { ChatPreview } from "@/components/chat/chat-preview";
 import { extractBookLessons, STARTER_LESSONS } from "@/lib/playground/lessons";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,13 @@ export default async function PlaygroundPage() {
       </section>
 
       <TornPaperEdge variant="dark-to-paper" index={3} />
+
+      {/* The AI entry in the public nav lands here: a guest still meets the mentor. */}
+      {session ? null : (
+        <section id="mentor" aria-label="Cuplikan Socratic AI Mentor">
+          <ChatPreview />
+        </section>
+      )}
 
       <div className="pg-bottom-paper-gap" aria-hidden="true" />
     </div>

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
+import "./app-dashboard.css";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { Mast } from "@/components/marketing/mast";
-import { Masthead } from "@/components/marketing/masthead";
-import { RouteTornFooterEdge } from "@/components/brand/route-torn-footer-edge";
+import { levelForXp } from "@/lib/gamification/xp";
+import { AppShell } from "@/components/app/app-shell";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await currentUser();
@@ -18,12 +18,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     select: { xp: true, streakCurrent: true },
   });
 
+  const level = levelForXp(profile?.xp ?? 0);
+
   return (
-    <>
-      <Masthead initialUser={session.user} initialProfile={profile} />
-      <main id="main">{children}</main>
-      <RouteTornFooterEdge />
-      <Mast />
-    </>
+    <AppShell user={session.user} profile={profile} level={level}>
+      {children}
+    </AppShell>
   );
 }

@@ -135,6 +135,24 @@
   grid-template-columns: 56px 0 minmax(0, 1fr);
 }
 
+/* The signed-in workspace: the studio is the page under the top bar, not a framed
+   widget floating on paper. Mobile keeps the auto height the stack needs. */
+.fw-app.is-app {
+  height: calc(100vh - 60px);
+  height: calc(100dvh - 60px);
+  min-height: calc(100dvh - 60px);
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 60rem) {
+  .fw-app.is-app {
+    height: auto;
+    min-height: calc(100dvh - 60px);
+  }
+}
+
 /* ---------------- Icon Rail ---------------- */
 
 .fw-rail {
@@ -1214,20 +1232,7 @@
   gap: 6px;
 }
 
-.fw-mentor__link {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--fw-accent-soft);
-  color: var(--fw-accent);
-  font-size: 11.5px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
 
-.fw-mentor__link:hover {
-  text-decoration: underline;
-}
 
 .fw-mentor__close {
   display: grid;

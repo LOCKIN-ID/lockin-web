@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Wordmark } from "@/components/brand/logo";
-import { Close, Menu } from "@/components/icons";
+import { Close, Flame, Menu } from "@/components/icons";
 import { useIntroSeen } from "@/components/motion/use-intro-seen";
 import { useSession, signOut } from "@/lib/auth-client";
 
@@ -30,7 +30,7 @@ const PUBLIC_NAV = [
   { href: "/books", label: "Books" },
   { href: "/pricing", label: "Pricing" },
   { href: "/playground", label: "Playground" },
-  { href: "/chat", label: "AI Chat" },
+  { href: "/playground#mentor", label: "AI Chat" },
   { href: "/help", label: "Help" },
 ];
 
@@ -38,7 +38,7 @@ const APP_NAV = [
   { href: "/app", label: "Dashboard" },
   { href: "/books", label: "Books" },
   { href: "/playground", label: "Playground" },
-  { href: "/chat", label: "AI Chat" },
+  { href: "/app/playground?mentor=1", label: "AI Chat" },
   { href: "/app/quests", label: "Quests" },
   { href: "/help", label: "Help" },
 ];
@@ -196,7 +196,8 @@ export function Masthead({ initialUser, initialProfile }: Props = {}) {
                   fontWeight: 700,
                 }}
               >
-                🔥 {streak}d
+                <Flame size={13} />
+                <span>{streak}d</span>
               </span>
             ) : null}
 
