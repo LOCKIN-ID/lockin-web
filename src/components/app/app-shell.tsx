@@ -16,6 +16,7 @@ import {
   QrCode,
   Settings,
   ShieldCheck,
+  Sparkles,
   Terminal,
   Trophy,
   X,
@@ -51,6 +52,8 @@ const NAV_GROUPS = [
       { href: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true },
       { href: "/app/library", label: "My Library", icon: BookOpen },
       { href: "/app/playground", label: "Code Playground", icon: Terminal },
+      // Same route, mentor pane open: the AI lives in the studio, the sidebar keeps one door.
+      { href: "/app/playground?mentor=1", label: "AI Mentor", icon: Sparkles },
     ],
   },
   {
