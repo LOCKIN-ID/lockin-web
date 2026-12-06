@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { Wordmark } from "@/components/brand/logo";
+import { TornPaperEdge } from "@/components/brand/torn-paper";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
@@ -53,6 +54,24 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </header>
 
       <main style={{ flex: 1 }}>{children}</main>
+
+      <TornPaperEdge variant="paper-to-dark" index={4} />
+      <footer
+        className="band-deep"
+        style={{
+          padding: "var(--space-md) var(--space-xl)",
+          fontSize: "var(--text-xs)",
+          color: "rgba(241, 241, 235, 0.82)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "var(--space-sm)",
+        }}
+      >
+        <span>LOCK.IN Admin Operations</span>
+        <span>All actions audited against live database records.</span>
+      </footer>
     </div>
   );
 }

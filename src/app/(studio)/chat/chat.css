@@ -1,0 +1,319 @@
+/* `/chat`: Full-viewport LOCK.IN Socratic AI Chat Studio under Masthead */
+
+.chat-page-root {
+  width: 100%;
+  background: #132a1d;
+  overflow-x: clip;
+}
+
+.chat-bottom-paper-gap {
+  background: var(--color-paper);
+  height: clamp(20px, 2.5vw, 36px);
+}
+
+.chat-fullscreen-stage {
+  padding-top: 0;
+  height: calc(100dvh - 61px);
+  min-height: 580px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #132a1d;
+}
+
+@media (max-width: 48rem) {
+  .chat-fullscreen-stage {
+    padding-top: 0;
+    height: calc(100dvh - 61px);
+    min-height: 520px;
+  }
+}
+
+.chat-workspace-shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+}
+
+.chat-app-frame {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(241, 241, 235, 0.14) !important;
+}
+
+/* The sidebar panel ships as `h-svh` for page-level layouts. Inside the studio
+   frame that is one masthead taller than the frame, so the list gets clipped by
+   the frame's hidden overflow and has no scroll range of its own. Fill the
+   frame instead. */
+.chat-app-frame .chat-sidebar-panel {
+  position: relative;
+  top: auto;
+  height: 100%;
+}
+
+/* ---------------- Deep Forest Left Sidebar Theme ---------------- */
+
+.chat-sidebar-forest {
+  --color-sidebar: #132a1d;
+  --color-sidebar-foreground: #f1f1eb;
+  --color-sidebar-accent: #1e422e;
+  --color-sidebar-accent-foreground: #7fe0b6;
+  --color-sidebar-border: rgba(241, 241, 235, 0.16);
+  /* Tree rows hover with `bg-secondary` + `text-foreground`; without this the
+     pale default secondary leaves cream text on cream. */
+  --color-secondary: #1e422e;
+  --color-secondary-foreground: #f1f1eb;
+  --color-muted-foreground: #c7d9ce;
+  --color-foreground: #f1f1eb;
+  --color-background: #1a3726;
+  --color-border: rgba(241, 241, 235, 0.18);
+  background: #132a1d !important;
+  color: #f1f1eb !important;
+}
+
+.chat-new-btn {
+  background: #7fe0b6 !important;
+  color: #132a1d !important;
+  font-weight: 800 !important;
+  border-radius: 10px !important;
+}
+
+.chat-new-btn:hover {
+  background: #96e8c4 !important;
+  color: #132a1d !important;
+}
+
+/* ---------------- Main Chat Canvas (Warm Sage Cream, Never Flat White) ---------------- */
+
+.chat-main-canvas {
+  background-color: #eae8dd !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(127, 224, 182, 0.16), transparent 48%),
+    radial-gradient(rgba(19, 42, 29, 0.065) 1px, transparent 1px) !important;
+  background-size: auto, 22px 22px !important;
+}
+
+/* Top Studio Bar inside Chat Canvas */
+.chat-studio-bar {
+  background: #1a3a28;
+  color: #f1f1eb;
+  border-bottom: 1px solid rgba(241, 241, 235, 0.16);
+}
+
+.chat-studio-bar__trigger {
+  color: #f1f1eb !important;
+  border: 1px solid rgba(241, 241, 235, 0.28);
+  background: rgba(241, 241, 235, 0.1);
+}
+
+.chat-studio-bar__trigger svg {
+  stroke: #f1f1eb;
+}
+
+.chat-studio-bar__trigger:hover {
+  background: rgba(241, 241, 235, 0.16);
+}
+
+.chat-studio-bar__title {
+  color: #f1f1eb;
+}
+
+.chat-studio-bar__sub {
+  color: #c7d9ce;
+}
+
+.chat-studio-bar__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(241, 241, 235, 0.24);
+  background: rgba(241, 241, 235, 0.08);
+  color: #f1f1eb;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+.chat-studio-bar__pill:hover {
+  background: rgba(127, 224, 182, 0.18);
+  border-color: #7fe0b6;
+  color: #7fe0b6;
+}
+
+.chat-studio-bar__pill:focus-visible {
+  outline: 2px solid #7fe0b6;
+  outline-offset: 2px;
+}
+
+/* Message Bubbles Contrast Tuning on Sage Canvas */
+.chat-main-canvas [data-slot="message-bubble"][data-variant="solid"] {
+  background: #1b432e;
+  color: #f1f1eb;
+}
+
+/* Empty State & Starter Prompts */
+.chat-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-sm);
+  padding: clamp(18px, 3vw, 34px) var(--space-xs);
+}
+
+.chat-empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #132a1d;
+  color: #7fe0b6;
+  box-shadow: 0 8px 20px -6px rgba(19, 42, 29, 0.35);
+}
+
+.chat-starters-grid {
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  margin-top: var(--space-md);
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+}
+
+.chat-starter-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 7px;
+  padding: var(--space-md);
+  border-radius: 14px;
+  border: 1px solid rgba(19, 42, 29, 0.14);
+  background: #f7f5ee;
+  color: #132a1d;
+  cursor: pointer;
+  min-height: 44px;
+  box-shadow: 0 4px 12px -4px rgba(19, 42, 29, 0.08);
+  transition:
+    border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.chat-starter-card:hover {
+  border-color: #245038;
+  background: #fcfbf9;
+  transform: translateY(-2px);
+}
+
+.chat-starter-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chat-starter-card__tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(36, 80, 56, 0.11);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #245038;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chat-starter-card__title {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: #132a1d;
+}
+
+.chat-starter-card__preview {
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Prompt Composer Dock (Sage Linen Framing Cream Composer Card) */
+.chat-composer-dock {
+  background: #e2e4d9;
+  border-top: 1px solid #c9cec0;
+}
+
+/* On a phone the placeholder wraps; a single text row would clip it. */
+@media (max-width: 640px) {
+  .chat-composer-dock textarea {
+    min-height: 3rem;
+  }
+}
+
+/* Quick Book Context Pills above PromptInput */
+.chat-ctx-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(19, 42, 29, 0.18);
+  background: #f7f5ee;
+  color: #245038;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .chat-ctx-pill,
+  .chat-studio-bar__pill {
+    min-height: 44px;
+  }
+}
+
+.chat-ctx-pill:hover {
+  border-color: #132a1d;
+  background: #fcfbf9;
+}
+
+.chat-ctx-pill--active {
+  background: #132a1d;
+  border-color: #132a1d;
+  color: #7fe0b6;
+  font-weight: 700;
+}
+
+.chat-ctx-pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chat-ctx-chapter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(19, 42, 29, 0.25);
+  background: #d0eadb;
+  color: #132a1d;
+  font-size: 0.72rem;
+  font-weight: 700;
+}

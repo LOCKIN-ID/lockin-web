@@ -1,140 +1,55 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import "@/app/(marketing)/playground/playground.css";
+import { TornPaperEdge } from "@/components/brand/torn-paper";
+import {
+  FernwayPlayground,
+  type SavedSnippetItem,
+} from "@/components/playground/fernway-playground";
+import type { LearningLesson } from "@/lib/playground/lessons";
 
-import { Editor } from "@/components/playground/editor";
-import { ShareButton } from "@/components/playground/share-button";
-import { Workspace } from "@/components/playground/workspace";
-import { ExerciseList, type Exercise } from "@/components/playground/exercise-list";
-import { createShellStore, serializeStore, type ShellStore } from "@/lib/playground/shell";
-import { readShareHash } from "@/lib/playground/share";
-import { sampleFor, type PanelLang } from "@/lib/playground/snippets";
-
-interface Props {
+interface AppPlaygroundProps {
   userId: string;
-  exercises: Exercise[];
+  lessons: LearningLesson[];
+  initialSnippets: SavedSnippetItem[];
 }
 
-export function AppPlayground({ userId, exercises }: Props) {
-  const [lang, setLang] = useState<PanelLang>("python");
-  const [code, setCode] = useState(() => sampleFor("python").code);
-  const [cwd, setCwd] = useState("/home/student");
-  const [showExercises, setShowExercises] = useState(false);
-  const [shellStore, setShellStore] = useState<ShellStore | undefined>(undefined);
-
-  const storageKey = `lockin.shell.${userId}`;
-
-  useEffect(() => {
-    let files: Record<string, string> | undefined = undefined;
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) files = JSON.parse(saved);
-      } catch {
-        // fallback
-      }
-    }
-    createShellStore(files).then(setShellStore);
-  }, [storageKey]);
-
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (hash.startsWith("#s=")) {
-      readShareHash(hash).then((snippet) => {
-        if (snippet) {
-          setLang(snippet.lang as PanelLang);
-          setCode(snippet.code);
-        }
-      });
-    }
-  }, []);
-
-  const handleLangChange = (nextLang: PanelLang) => {
-    setLang(nextLang);
-    setCode(sampleFor(nextLang).code);
-  };
-
-  const handleLoadExercise = (ex: Exercise) => {
-    setLang(ex.lang);
-    setCode(ex.code);
-    setShowExercises(false);
-  };
-
+export function AppPlayground({
+  userId,
+  lessons,
+  initialSnippets,
+}: AppPlaygroundProps) {
   return (
-    <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "var(--space-md) var(--space-lg)" }}>
-      <header
-        style={{
-          marginBottom: "var(--space-md)",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          flexWrap: "wrap",
-          gap: "var(--space-sm)",
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: "var(--text-2xl)", marginBottom: "var(--space-3xs)" }}>
-            Developer Playground
-          </h1>
-          <p style={{ color: "var(--color-ink-2)", fontSize: "var(--text-sm)" }}>
-            Persistent Wasm Linux, Pyodide Python, sandboxed Node.js, and live HTML.
-          </p>
+    <div className="pg-page-root">
+      <section className="pg-head-band">
+        <div className="container">
+          <header className="pg-pagehead">
+            <div className="pg-pagehead__text">
+              <span className="pg-pagehead__eyebrow">RUANG PRAKTIK AKUN</span>
+              <h1 className="pg-pagehead__title">
+                Learning <span className="highlight-mint">Playground</span>
+              </h1>
+              <p className="pg-pagehead__lead">
+                Seluruh latihan interaktif dari buku yang kamu miliki, lengkap dengan penyimpanan snippet dan Terminal Linux Shell.
+              </p>
+            </div>
+          </header>
         </div>
+      </section>
 
-        <div style={{ display: "flex", gap: "var(--space-xs)", alignItems: "center" }}>
-          {exercises.length > 0 ? (
-            <button
-              type="button"
-              className="chip"
-              onClick={() => setShowExercises(!showExercises)}
-              style={{ cursor: "pointer", background: showExercises ? "var(--color-paper-2)" : undefined }}
-            >
-              Exercises ({exercises.length})
-            </button>
-          ) : null}
-          <ShareButton lang={lang} code={code} />
-        </div>
-      </header>
+      <TornPaperEdge variant="paper-to-dark" index={2} />
 
-      {showExercises && exercises.length > 0 ? (
-        <div style={{ marginBottom: "var(--space-xl)", padding: "var(--space-md)", background: "var(--color-paper-3)", borderRadius: "var(--radius-card)", border: "1px solid var(--color-rule)" }}>
-          <ExerciseList exercises={exercises} onLoad={handleLoadExercise} />
-        </div>
-      ) : null}
-
-      <Workspace
-        lang={lang}
-        code={code}
-        onLangChange={handleLangChange}
-        editor={
-          <Editor
-            value={code}
-            onChange={setCode}
-            lang={lang}
-            label={`${lang} code editor`}
-            minRows={18}
+      <section className="pg-studio-band" aria-label="Workspace Belajar Akun">
+        <div className="container">
+          <FernwayPlayground
+            lessons={lessons}
+            userId={userId}
+            initialSnippets={initialSnippets}
           />
-        }
-        shell={
-          shellStore
-            ? {
-                store: shellStore,
-                cwd,
-                onCwd: (nextCwd) => {
-                  setCwd(nextCwd);
-                  try {
-                    localStorage.setItem(
-                      storageKey,
-                      JSON.stringify(serializeStore(shellStore)),
-                    );
-                  } catch {
-                    // ignore
-                  }
-                },
-              }
-            : undefined
-        }
-      />
+        </div>
+      </section>
+
+      <TornPaperEdge variant="dark-to-paper" index={4} />
     </div>
   );
 }

@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import Link from "next/link";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { BookContent } from "@/content/types";
+import { Bookshelf, type BookshelfBook } from "@/components/motion/bookshelf";
+import { TornPaperEdge } from "@/components/brand/torn-paper";
 import { priceLabel } from "@/lib/format";
 
 interface Props {
@@ -17,10 +21,16 @@ const COVER_MAP: Record<string, string> = {
   expert: "/ebooks/cover-expert.png",
 };
 
-const TIER_NUMBERS: Record<string, string> = {
-  beginner: "TIER 01",
-  intermediate: "TIER 02",
-  expert: "TIER 03",
+const SHORT_TITLES: Record<string, string> = {
+  beginner: "Beginner: Web",
+  intermediate: "Intermediate: JS",
+  expert: "Expert: Python",
+};
+
+const FILTER_SUBTITLES: Record<string, string> = {
+  beginner: "HTML & CSS · Gratis",
+  intermediate: "JavaScript Interaktif",
+  expert: "Python & Linux Shell",
 };
 
 const RUNTIME_MAP: Record<string, string> = {
@@ -29,507 +39,530 @@ const RUNTIME_MAP: Record<string, string> = {
   expert: "Linux BusyBox WASM & Pyodide",
 };
 
+const SPINE_STYLES: Record<string, { color: string; textColor: string; thickness: number }> = {
+  beginner: { color: "#2D6342", textColor: "#FAFAF9", thickness: 50 },
+  intermediate: { color: "#B3998A", textColor: "#1C241E", thickness: 54 },
+  expert: { color: "#E5E0D5", textColor: "#1C241E", thickness: 58 },
+};
+
+const FILTER_DISPLAY_NAMES: Record<string, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  expert: "Expert",
+};
+
+type PopupTab = "syllabus" | "quests";
+
 export function BookShelfCatalog({ books, initialTier = "all" }: Props) {
-  const [selectedTier, setSelectedTier] = useState<string>(initialTier);
-  const [activeModalBook, setActiveModalBook] = useState<BookContent | null>(null);
+  const reduceMotion = useReducedMotion() ?? false;
+  const validInitialSlug = books.some((b) => b.slug === initialTier) ? initialTier : "all";
+
+  const [selectedFilter, setSelectedFilter] = useState<string>(validInitialSlug);
+  const [pulledBookId, setPulledBookId] = useState<string | null>(null);
+  const [popupBookId, setPopupBookId] = useState<string | null>(null);
+  const [popupTab, setPopupTab] = useState<PopupTab>("syllabus");
+  const [sound, setSound] = useState(false);
   const [expandedChapterId, setExpandedChapterId] = useState<string | null>(null);
 
-  const modalRef = useRef<HTMLDivElement>(null);
-  const triggerRefMap = useRef<Record<string, HTMLButtonElement | null>>({});
+  const visibleBooks = useMemo(() => {
+    if (selectedFilter === "all") return books;
+    return books.filter((b) => b.slug === selectedFilter);
+  }, [books, selectedFilter]);
 
-  const filteredBooks =
-    selectedTier === "all"
-      ? books
-      : books.filter((b) => b.tier.toLowerCase() === selectedTier.toLowerCase());
+  const shelfBooks: BookshelfBook[] = useMemo(
+    () =>
+      visibleBooks.map((book) => {
+        const style = SPINE_STYLES[book.slug] ?? {
+          color: "#2D6342",
+          textColor: "#FAFAF9",
+          thickness: 52,
+        };
+        return {
+          id: book.slug,
+          title: SHORT_TITLES[book.slug] ?? book.levelLabel,
+          color: style.color,
+          textColor: style.textColor,
+          coverImage: COVER_MAP[book.slug] ?? "/ebooks/cover-lockin.png",
+          thickness: style.thickness,
+        };
+      }),
+    [visibleBooks],
+  );
 
-  // Close modal and return focus to triggering book button
-  const closeModal = useCallback(() => {
-    const slug = activeModalBook?.slug;
-    setActiveModalBook(null);
-    setExpandedChapterId(null);
-    if (slug && triggerRefMap.current[slug]) {
-      triggerRefMap.current[slug]?.focus();
+  const popupBook = useMemo(
+    () => books.find((b) => b.slug === popupBookId) ?? null,
+    [books, popupBookId],
+  );
+
+  const openBookPopup = useCallback(
+    (bookId: string) => {
+      const found = books.find((b) => b.slug === bookId);
+      setExpandedChapterId(found?.chapters[0]?.id ?? null);
+      setPopupTab("syllabus");
+      setPulledBookId(bookId);
+      setPopupBookId(bookId);
+    },
+    [books],
+  );
+
+  const closeBookPopup = useCallback(() => {
+    setPopupBookId(null);
+    setPulledBookId(null);
+  }, []);
+
+  const handleShelfValueChange = useCallback((nextId: string | null) => {
+    setPulledBookId(nextId);
+  }, []);
+
+  const handleQuickPillClick = useCallback(
+    (bookId: string) => {
+      if (pulledBookId === bookId) {
+        openBookPopup(bookId);
+      } else {
+        setPulledBookId(bookId);
+      }
+    },
+    [openBookPopup, pulledBookId],
+  );
+
+  const handleFilterSelect = (filterSlug: string) => {
+    setSelectedFilter(filterSlug);
+    if (pulledBookId && filterSlug !== "all" && pulledBookId !== filterSlug) {
+      setPulledBookId(null);
     }
-  }, [activeModalBook]);
+    if (popupBookId && filterSlug !== "all" && popupBookId !== filterSlug) {
+      setPopupBookId(null);
+    }
+  };
 
-  // Handle ESC key and focus trapping inside modal
+  // Close popup on Escape, lock background scroll & pause global Lenis so nested modal scrolls freely
   useEffect(() => {
-    if (!activeModalBook) return;
+    if (!popupBook) return;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeModal();
-      }
-
-      if (e.key === "Tab" && modalRef.current) {
-        const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusableElements.length === 0) return;
-
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-
-        if (e.shiftKey) {
-          if (document.activeElement === firstElement) {
-            e.preventDefault();
-            lastElement?.focus();
-          }
-        } else {
-          if (document.activeElement === lastElement) {
-            e.preventDefault();
-            firstElement?.focus();
-          }
-        }
-      }
-    };
-
-    // Lock body scroll
-    const originalOverflow = document.body.style.overflow;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-
-    // Initial focus on close button
-    const closeBtn = modalRef.current?.querySelector<HTMLElement>("[data-modal-close]");
-    closeBtn?.focus();
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+    const winWithLenis = window as unknown as {
+      __lenis?: { stop?: () => void; start?: () => void };
     };
-  }, [activeModalBook, closeModal]);
+    winWithLenis.__lenis?.stop?.();
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        closeBookPopup();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      winWithLenis.__lenis?.start?.();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [closeBookPopup, popupBook]);
+
+  const popupNode =
+    typeof document !== "undefined"
+      ? createPortal(
+          <AnimatePresence>
+            {popupBook ? (
+              <motion.div
+                key="book-preview-overlay"
+                className="book-preview-backdrop"
+                data-lenis-prevent
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={reduceMotion ? { duration: 0.05 } : { duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) {
+                    closeBookPopup();
+                  }
+                }}
+              >
+                <motion.div
+                  key={popupBook.slug}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="book-preview-title"
+                  className="book-modal-card"
+                  data-lenis-prevent
+                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.96 }}
+                  animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.97 }}
+                  transition={reduceMotion ? { duration: 0.05 } : { duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {/* Left Visual Hero Showcase Column (21st.dev Cover-Hero Modal Pattern) */}
+                  <div className="book-modal-hero" data-lenis-prevent>
+                    <div className="book-modal-hero__top">
+                      <span className="book-modal-hero__edition">
+                        {FILTER_DISPLAY_NAMES[popupBook.slug] ?? popupBook.levelLabel}
+                      </span>
+                      <span
+                        className={`book-modal-hero__badge ${
+                          (popupBook.priceIdr ?? 0) === 0 ? "is-free" : "is-paid"
+                        }`}
+                      >
+                        {(popupBook.priceIdr ?? 0) === 0 ? "Gratis" : "Lifetime Access"}
+                      </span>
+                    </div>
+
+                    <div className="book-modal-hero__cover-stage">
+                      <div className="book-modal-hero__cover-frame">
+                        <Image
+                          src={COVER_MAP[popupBook.slug] ?? "/ebooks/cover-lockin.png"}
+                          alt={popupBook.title}
+                          width={184}
+                          height={260}
+                          className="book-modal-hero__cover-img"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="book-modal-hero__specs">
+                      <div className="book-modal-hero__spec">
+                        <strong>{popupBook.pageCount}</strong>
+                        <span>Halaman</span>
+                      </div>
+                      <div className="book-modal-hero__spec">
+                        <strong>{popupBook.chapters.reduce((s, c) => s + c.minutes, 0)}m</strong>
+                        <span>Waktu Baca</span>
+                      </div>
+                      <div className="book-modal-hero__spec">
+                        <strong>{popupBook.quests.length}</strong>
+                        <span>Quest QR</span>
+                      </div>
+                    </div>
+
+                    <div className="book-modal-hero__checkout">
+                      <div className="book-modal-hero__price-row">
+                        <span className="book-modal-hero__price-label">Akses Edisi</span>
+                        <strong className="book-modal-hero__price-val">
+                          {(popupBook.priceIdr ?? 0) === 0
+                            ? "GRATIS"
+                            : priceLabel(popupBook.priceIdr ?? 0)}
+                        </strong>
+                      </div>
+
+                      <div className="book-modal-hero__actions">
+                        <Link
+                          href={`/books/${popupBook.slug}`}
+                          className="book-modal-cta book-modal-cta--primary"
+                        >
+                          {(popupBook.priceIdr ?? 0) === 0
+                            ? "Mulai Baca Gratis"
+                            : "Buka Preview & Halaman"}
+                        </Link>
+                        {(popupBook.priceIdr ?? 0) > 0 ? (
+                          <Link
+                            href="/pricing"
+                            className="book-modal-cta book-modal-cta--ghost"
+                          >
+                            Beli Lisensi / Bundle Rp20rb
+                          </Link>
+                        ) : (
+                          <Link
+                            href={`/app/books/${popupBook.slug}`}
+                            className="book-modal-cta book-modal-cta--ghost"
+                          >
+                            Buka di App Reader
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Structured Tabbed Curriculum Column */}
+                  <div className="book-modal-content">
+                    <header className="book-modal-content__head">
+                      <div className="book-modal-content__title-wrap">
+                        <span className="book-modal-content__runtime">
+                          {RUNTIME_MAP[popupBook.slug] ?? "In-Browser Sandbox"}
+                        </span>
+                        <h2 id="book-preview-title" className="book-modal-content__title">
+                          {popupBook.title}
+                        </h2>
+                        <p className="book-modal-content__promise">{popupBook.promise}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="book-modal-close"
+                        onClick={closeBookPopup}
+                        aria-label="Tutup popup detail buku"
+                        title="Tutup (Esc)"
+                      >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M18 6 6 18" />
+                          <path d="m6 6 12 12" />
+                        </svg>
+                      </button>
+                    </header>
+
+                    {/* 21st.dev Clean Segmented Content Tabs */}
+                    <div className="book-modal-tabs" role="tablist" aria-label="Detail isi buku">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={popupTab === "syllabus"}
+                        className={`book-modal-tab ${popupTab === "syllabus" ? "is-active" : ""}`}
+                        onClick={() => setPopupTab("syllabus")}
+                      >
+                        Silabus ({popupBook.chapters.length} Bab)
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={popupTab === "quests"}
+                        className={`book-modal-tab ${popupTab === "quests" ? "is-active" : ""}`}
+                        onClick={() => setPopupTab("quests")}
+                      >
+                        Quest QR &amp; Lab ({popupBook.quests.length})
+                      </button>
+                    </div>
+
+                    <div className="book-modal-content__scroll" data-lenis-prevent>
+                      {popupTab === "syllabus" ? (
+                        <div className="book-modal-chapters">
+                          {popupBook.chapters.map((ch, idx) => {
+                            const isExpanded = expandedChapterId === ch.id;
+                            return (
+                              <div
+                                key={ch.id}
+                                className={`book-modal-chapter ${isExpanded ? "is-open" : ""}`}
+                              >
+                                <button
+                                  type="button"
+                                  className="book-modal-chapter__trigger"
+                                  onClick={() => setExpandedChapterId(isExpanded ? null : ch.id)}
+                                  aria-expanded={isExpanded}
+                                >
+                                  <span className="book-modal-chapter__num">0{idx + 1}</span>
+                                  <span className="book-modal-chapter__info">
+                                    <strong>{ch.title}</strong>
+                                    <small>{ch.minutes} menit · {ch.sections.length} bagian</small>
+                                  </span>
+                                  <svg
+                                    className={`book-modal-chapter__chev ${isExpanded ? "is-open" : ""}`}
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="m6 9 6 6 6-6" />
+                                  </svg>
+                                </button>
+
+                                {isExpanded ? (
+                                  <div className="book-modal-chapter__body">
+                                    <p className="book-modal-chapter__goal">
+                                      <strong>Tujuan:</strong> {ch.goal}
+                                    </p>
+                                    <ul className="book-modal-chapter__sections">
+                                      {ch.sections.map((sec, secIdx) => (
+                                        <li key={sec.id}>
+                                          <span>{idx + 1}.{secIdx + 1}</span>
+                                          <span>{sec.title}</span>
+                                          <small>{sec.minutes}m</small>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="book-modal-quests">
+                          <div className="book-modal-sandbox-note">
+                            <strong>Lingkungan Praktik Bawaan:</strong>{" "}
+                            <span>{RUNTIME_MAP[popupBook.slug] ?? "Browser Sandbox"}</span>
+                          </div>
+
+                          {popupBook.quests.length > 0 ? (
+                            <div className="book-modal-quest-grid">
+                              {popupBook.quests.map((q) => (
+                                <article key={q.slug} className="book-modal-quest-card">
+                                  <div className="book-modal-quest-card__top">
+                                    <span className="book-modal-quest-card__kind">
+                                      {q.kind.replace("_", " ")}
+                                    </span>
+                                    <span className="book-modal-quest-card__xp">+{q.xp} XP</span>
+                                  </div>
+                                  <h3 className="book-modal-quest-card__title">{q.title}</h3>
+                                </article>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="book-modal-empty-quests">
+                              Semua latihan kode tersedia langsung di dalam reader bab.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>,
+          document.body,
+        )
+      : null;
 
   return (
     <div className="bookshelf-catalog">
-      {/* Letterboxd-Style Navigation & Filter Header */}
-      <header className="catalog-header" data-reveal="up">
-        <div className="catalog-header__top">
-          <div className="catalog-header__brand">
-            <span className="catalog-badge">CATALOGUE</span>
-            <h1 className="catalog-title">E-Books &amp; Interactive Manuals</h1>
-          </div>
-
-          <div className="catalog-header__controls">
-            <nav
-              className="catalog-filter-tabs"
-              role="tablist"
-              aria-label="Filter katalog buku berdasarkan tier"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedTier === "all"}
-                className={`catalog-tab ${selectedTier === "all" ? "catalog-tab--active" : ""}`}
-                onClick={() => setSelectedTier("all")}
-              >
-                Semua ({books.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedTier === "beginner"}
-                className={`catalog-tab ${selectedTier === "beginner" ? "catalog-tab--active" : ""}`}
-                onClick={() => setSelectedTier("beginner")}
-              >
-                Tier 01: Beginner
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedTier === "intermediate"}
-                className={`catalog-tab ${selectedTier === "intermediate" ? "catalog-tab--active" : ""}`}
-                onClick={() => setSelectedTier("intermediate")}
-              >
-                Tier 02: Intermediate
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedTier === "expert"}
-                className={`catalog-tab ${selectedTier === "expert" ? "catalog-tab--active" : ""}`}
-                onClick={() => setSelectedTier("expert")}
-              >
-                Tier 03: Expert
-              </button>
-            </nav>
-          </div>
-        </div>
-
-        {/* Letterboxd-Style Status Count Strip */}
-        <div className="catalog-status-strip">
-          <p className="catalog-status-strip__text">
-            Menampilkan <strong>{filteredBooks.length} seri modul interaktif</strong> · 15-25 halaman padat · in-browser sandbox · quest QR fisik
-          </p>
-        </div>
-      </header>
-
-      {/* 3D Bookshelf Section */}
-      <section className="bookshelf-stage" aria-label="Rak Buku Interaktif 3D">
-        <div className="bookshelf-stage__header">
-          <span className="bookshelf-stage__label">LOCK.IN DEVELOPER SHELF · EDISI 2026</span>
-          <span className="bookshelf-stage__hint">Arahkan kursor atau klik buku untuk melihat detail isi &amp; harga</span>
-        </div>
-
-        <div className="bookshelf-unit">
-          {/* Books Row */}
-          <div className="bookshelf-books-row">
-            {filteredBooks.map((book) => {
-              const coverSrc = COVER_MAP[book.slug] ?? "/ebooks/cover-lockin.png";
-              const tierNumber = TIER_NUMBERS[book.slug] ?? "TIER";
-              const isFree = (book.priceIdr ?? 0) === 0;
-              const priceText = isFree ? "Akses Gratis" : priceLabel(book.priceIdr ?? 0);
-              const runtimeName = RUNTIME_MAP[book.slug] ?? "Browser Sandbox";
-
-              return (
-                <div key={book.slug} className="bookshelf-book-slot">
-                  <button
-                    ref={(el) => {
-                      triggerRefMap.current[book.slug] = el;
-                    }}
-                    type="button"
-                    className="book-3d-trigger"
-                    onClick={() => {
-                      setActiveModalBook(book);
-                      setExpandedChapterId(book.chapters[0]?.id ?? null);
-                    }}
-                    aria-haspopup="dialog"
-                    aria-label={`Buka detail dan silabus ${book.title}`}
-                  >
-                    {/* 3D Book Volume Container */}
-                    <div className="book-3d">
-                      {/* Book Spine (Left 3D Edge) */}
-                      <div className="book-3d__spine" aria-hidden="true">
-                        <span className="book-3d__spine-text">
-                          {tierNumber} · {book.title.replace("LOCK.IN ", "").split(":")[0]}
-                        </span>
-                        <div className="book-3d__spine-stitches" />
-                      </div>
-
-                      {/* Book Cover Face */}
-                      <div className="book-3d__cover">
-                        <Image
-                          src={coverSrc}
-                          alt={`${book.title} cover`}
-                          width={220}
-                          height={312}
-                          className="book-3d__cover-img"
-                        />
-                        {/* Realistic Lighting & Spine Crease */}
-                        <div className="book-3d__crease" aria-hidden="true" />
-                        <div className="book-3d__sheen" aria-hidden="true" />
-
-                        {/* Top corner format pill */}
-                        <div className="book-3d__format-badge">
-                          <span>{tierNumber}</span>
-                        </div>
-
-                        {/* Hover Title & Detail Overlay (Reveals smoothly on hover & focus) */}
-                        <div className="book-3d__hover-overlay">
-                          <span className="book-3d__hover-tier">{tierNumber}: {book.levelLabel}</span>
-                          <h2 className="book-3d__hover-title">{book.title}</h2>
-                          <div className="book-3d__hover-meta">
-                            <span className="book-3d__hover-price">{priceText}</span>
-                            <span className="book-3d__hover-pages">{book.pageCount} Halaman</span>
-                          </div>
-                          <span className="book-3d__hover-runtime">{runtimeName}</span>
-                          <span className="book-3d__hover-cta">
-                            Buka Detail &amp; Silabus
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M5 12h14" />
-                              <path d="m12 5 7 7-7 7" />
-                            </svg>
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Right Paper Pages Edge */}
-                      <div className="book-3d__pages-edge" aria-hidden="true" />
-
-                      {/* Realistic Contact Shadow on Shelf */}
-                      <div className="book-3d__shelf-shadow" aria-hidden="true" />
-                    </div>
-                  </button>
-
-                  {/* Static Shelf Placard beneath book */}
-                  <div className="book-shelf-placard">
-                    <span className="book-shelf-placard__tier">{tierNumber}</span>
-                    <strong className="book-shelf-placard__title">
-                      {book.title.replace("LOCK.IN ", "").split(":")[0]}
-                    </strong>
-                    <span className="book-shelf-placard__price">{priceText}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Physical 3D Shelf Ledge (Wooden / Obsidian Architectural Ledge) */}
-          <div className="shelf-ledge" aria-hidden="true">
-            <div className="shelf-ledge__surface" />
-            <div className="shelf-ledge__front-lip" />
-            <div className="shelf-ledge__shadow" />
-          </div>
+      {/* Clean Editorial Top Header */}
+      <section className="books-header-band">
+        <div className="container">
+          <header className="catalog-hero-simple" data-reveal="up">
+            <h1 className="catalog-title">
+              E-Books &amp; <span className="highlight-mint">Interactive Manuals</span>
+            </h1>
+            <p className="catalog-subtitle">
+              Buku saku developer 15-25 halaman dengan sandbox kode langsung di browser dan tantangan QR fisik untuk membangun pemahaman yang benar-benar menempel.
+            </p>
+          </header>
         </div>
       </section>
 
-      {/* Modal Popup: Detailed Book Inspector */}
-      {activeModalBook && (
-        <div
-          className="book-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeModal();
-          }}
-          role="presentation"
-        >
-          <div
-            ref={modalRef}
-            className="book-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-book-title"
-            aria-describedby="modal-book-desc"
-          >
-            {/* Modal Header */}
-            <header className="book-modal__header">
-              <div className="book-modal__header-tags">
-                <span className="chip chip--tier">
-                  {TIER_NUMBERS[activeModalBook.slug] ?? "TIER"}: {activeModalBook.levelLabel}
-                </span>
-                <span className={`chip ${(activeModalBook.priceIdr ?? 0) === 0 ? "chip--free" : "chip--paid"}`}>
-                  {(activeModalBook.priceIdr ?? 0) === 0 ? "Open Edition (Gratis)" : "Lifetime Access"}
-                </span>
-                <span className="book-modal__runtime-tag">
-                  {RUNTIME_MAP[activeModalBook.slug] ?? "Browser Sandbox"}
-                </span>
+      {/* Torn paper transition: Paper Header -> Dark Bookshelf Stage */}
+      <TornPaperEdge variant="paper-to-dark" index={0} />
+
+      {/* Full-bleed Dark Forest Stage: Left Filter Panel + Right 3D Bookshelf */}
+      <section className="bookshelf-stage-band" aria-label="Rak Buku Interaktif 3D">
+        <div className="container">
+          <div className="bookshelf-stage-layout">
+            {/* Left Filter Sidebar */}
+            <aside className="shelf-filter-panel" aria-label="Filter seri buku">
+              <div className="shelf-filter-panel__head">
+                <h2 className="shelf-filter-panel__title">Filter Seri</h2>
+                <span className="shelf-filter-panel__count">{visibleBooks.length} buku</span>
               </div>
 
-              <button
-                type="button"
-                data-modal-close
-                className="book-modal__close-btn"
-                onClick={closeModal}
-                aria-label="Tutup detail buku"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </button>
-            </header>
+              <div className="shelf-filter-list" role="tablist" aria-label="Filter level buku">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedFilter === "all"}
+                  className={`shelf-filter-btn ${selectedFilter === "all" ? "shelf-filter-btn--active" : ""}`}
+                  onClick={() => handleFilterSelect("all")}
+                >
+                  <span className="shelf-filter-btn__title">Semua Seri</span>
+                  <span className="shelf-filter-btn__sub">{books.length} seri lengkap</span>
+                </button>
 
-            {/* Modal Body: Split 2-Column Catalog View */}
-            <div className="book-modal__body">
-              {/* Left Column: 3D Showcase & Pricing Card */}
-              <div className="book-modal__left-col">
-                <div className="book-modal__cover-stage">
-                  <div className="book-modal__3d-book">
-                    <Image
-                      src={COVER_MAP[activeModalBook.slug] ?? "/ebooks/cover-lockin.png"}
-                      alt={`${activeModalBook.title} cover`}
-                      width={240}
-                      height={340}
-                      className="book-modal__cover-img"
-                    />
-                    <div className="book-modal__cover-crease" aria-hidden="true" />
-                    <div className="book-modal__cover-sheen" aria-hidden="true" />
-                  </div>
-                </div>
-
-                {/* Pricing & Access Box */}
-                <div className="book-modal__pricing-box">
-                  <div className="book-modal__price-row">
-                    <span className="book-modal__price-label">Harga Lisensi:</span>
-                    <strong className="book-modal__price-value">
-                      {(activeModalBook.priceIdr ?? 0) === 0 ? "GRATIS" : priceLabel(activeModalBook.priceIdr ?? 0)}
-                    </strong>
-                  </div>
-
-                  <p className="book-modal__pricing-desc">
-                    {(activeModalBook.priceIdr ?? 0) === 0
-                      ? "Akses langsung seluruh materi, 6 bab, kuis interaktif, dan sandbox tanpa kartu kredit."
-                      : "Akses seumur hidup termasuk pembaruan edisi berikutnya, kode runnable, dan tantangan repo."}
-                  </p>
-
-                  {(activeModalBook.priceIdr ?? 0) > 0 && (
-                    <div className="book-modal__bundle-hint">
-                      <span className="book-modal__bundle-badge">HEMAT 80%</span>
-                      <span>
-                        Tersedia juga di <strong>Paket Bundle Seri E-Book</strong> seharga <strong>Rp20.000</strong> untuk seluruh modul.
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="book-modal__actions">
-                    <Link
-                      href={`/books/${activeModalBook.slug}`}
-                      className="btn btn--primary book-modal__btn"
-                      onClick={closeModal}
+                {books.map((book) => {
+                  const isActive = selectedFilter === book.slug;
+                  return (
+                    <button
+                      key={book.slug}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`shelf-filter-btn ${isActive ? "shelf-filter-btn--active" : ""}`}
+                      onClick={() => handleFilterSelect(book.slug)}
                     >
-                      {(activeModalBook.priceIdr ?? 0) === 0 ? "Mulai Baca Gratis" : "Buka Preview & Halaman"}
-                    </Link>
+                      <span className="shelf-filter-btn__title">
+                        {FILTER_DISPLAY_NAMES[book.slug] ?? book.levelLabel}
+                      </span>
+                      <span className="shelf-filter-btn__sub">
+                        {FILTER_SUBTITLES[book.slug] ?? book.levelLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                    {(activeModalBook.priceIdr ?? 0) > 0 ? (
-                      <Link
-                        href="/pricing"
-                        className="btn btn--secondary book-modal__btn"
-                        onClick={closeModal}
-                      >
-                        Beli Lisensi / Bundle
-                      </Link>
-                    ) : (
-                      <Link
-                        href={`/app/books/${activeModalBook.slug}`}
-                        className="btn btn--secondary book-modal__btn"
-                        onClick={closeModal}
-                      >
-                        Buka di App Reader
-                      </Link>
-                    )}
-                  </div>
-                </div>
+              <div className="shelf-filter-panel__foot">
+                <button
+                  type="button"
+                  aria-pressed={sound}
+                  onClick={() => setSound((s) => !s)}
+                  className={`bookshelf-sound-btn ${sound ? "bookshelf-sound-btn--on" : ""}`}
+                >
+                  <span>{sound ? "Suara Rak: Aktif" : "Suara Rak: Mati"}</span>
+                </button>
+              </div>
+            </aside>
 
-                {/* Key Spec Badges */}
-                <div className="book-modal__specs-list">
-                  <div className="book-modal__spec-item">
-                    <span className="book-modal__spec-pill">{activeModalBook.pageCount} Hal</span>
-                    <span>15-25 Halaman Padat, zero theoretical filler</span>
-                  </div>
-                  <div className="book-modal__spec-item">
-                    <span className="book-modal__spec-pill">WASM</span>
-                    <span>In-browser sandbox tanpa instalasi lokal</span>
-                  </div>
-                  <div className="book-modal__spec-item">
-                    <span className="book-modal__spec-pill">QR</span>
-                    <span>QR chapter fisik ke repositori GitHub</span>
-                  </div>
+            {/* Right Bookshelf Stage */}
+            <div className="shelf-stage-main">
+              <div className="bookshelf-stage__header">
+                <span className="bookshelf-stage__label">LOCK.IN DEVELOPER SHELF · EDISI 2026</span>
+                <span className="bookshelf-stage__hint">
+                  {pulledBookId
+                    ? "Klik sampul buku lagi (2x) untuk membuka detail popup"
+                    : "Klik 1x untuk menarik buku · Klik 2x untuk detail"}
+                </span>
+              </div>
+
+              <div className="bookshelf-beui-wrap">
+                <Bookshelf
+                  books={shelfBooks}
+                  value={pulledBookId}
+                  onValueChange={handleShelfValueChange}
+                  onOpenBookClick={openBookPopup}
+                  height={324}
+                  coverRatio={0.705}
+                  gap={14}
+                  openGap={26}
+                  tilt={true}
+                  sound={sound}
+                  labels={{
+                    label: "Rak Buku Interaktif LOCK.IN",
+                    book: "{title}",
+                    bookWithAuthor: "{title}",
+                  }}
+                  className="mx-auto"
+                />
+
+                {/* Architectural Shelf Ledge beneath the spines */}
+                <div className="shelf-ledge" aria-hidden="true">
+                  <div className="shelf-ledge__surface" />
+                  <div className="shelf-ledge__front-lip" />
+                  <div className="shelf-ledge__shadow" />
                 </div>
               </div>
 
-              {/* Right Column: Detailed Curriculum & Topics */}
-              <div className="book-modal__right-col">
-                <div className="book-modal__intro">
-                  <h2 id="modal-book-title" className="book-modal__title">
-                    {activeModalBook.title}
-                  </h2>
-                  <p id="modal-book-desc" className="book-modal__promise">
-                    {activeModalBook.promise}
-                  </p>
-                </div>
-
-                {/* Quick Metrics Bar */}
-                <div className="book-modal__metrics-bar">
-                  <div className="book-modal__metric">
-                    <span className="book-modal__metric-num">{activeModalBook.chapters.length}</span>
-                    <span className="book-modal__metric-label">Bab Materi</span>
-                  </div>
-                  <div className="book-modal__metric">
-                    <span className="book-modal__metric-num">
-                      {activeModalBook.chapters.reduce((sum, ch) => sum + ch.minutes, 0)}
-                    </span>
-                    <span className="book-modal__metric-label">Total Menit</span>
-                  </div>
-                  <div className="book-modal__metric">
-                    <span className="book-modal__metric-num">{activeModalBook.quests.length}</span>
-                    <span className="book-modal__metric-label">Quest &amp; Kuis</span>
-                  </div>
-                  <div className="book-modal__metric">
-                    <span className="book-modal__metric-num">
-                      {activeModalBook.chapters.reduce((sum, ch) => sum + ch.sections.length, 0)}
-                    </span>
-                    <span className="book-modal__metric-label">Checkpoint</span>
-                  </div>
-                </div>
-
-                {/* Table of Contents Accordion */}
-                <div className="book-modal__syllabus-section">
-                  <div className="book-modal__syllabus-header">
-                    <h3 className="book-modal__section-heading">Silabus &amp; Daftar Bab Lengkap</h3>
-                    <span className="book-modal__syllabus-count">
-                      {activeModalBook.chapters.length} Bab Terstruktur
-                    </span>
-                  </div>
-
-                  <div className="book-modal__chapters-list">
-                    {activeModalBook.chapters.map((ch, idx) => {
-                      const isExpanded = expandedChapterId === ch.id;
-                      return (
-                        <div
-                          key={ch.id}
-                          className={`book-modal__chapter-card ${isExpanded ? "book-modal__chapter-card--open" : ""}`}
-                        >
-                          <button
-                            type="button"
-                            className="book-modal__chapter-header"
-                            onClick={() => setExpandedChapterId(isExpanded ? null : ch.id)}
-                            aria-expanded={isExpanded}
-                          >
-                            <span className="book-modal__chapter-index">0{idx + 1}</span>
-                            <div className="book-modal__chapter-title-group">
-                              <strong className="book-modal__chapter-title">{ch.title}</strong>
-                              <span className="book-modal__chapter-time">{ch.minutes} menit baca &amp; lab</span>
-                            </div>
-                            <svg
-                              className={`book-modal__chapter-chevron ${isExpanded ? "book-modal__chapter-chevron--open" : ""}`}
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <path d="m6 9 6 6 6-6" />
-                            </svg>
-                          </button>
-
-                          {isExpanded && (
-                            <div className="book-modal__chapter-body">
-                              <p className="book-modal__chapter-goal">
-                                <strong>Target Capaian:</strong> {ch.goal}
-                              </p>
-                              <div className="book-modal__sections-list">
-                                <span className="book-modal__sections-label">Bagian Pembelajaran:</span>
-                                <ul>
-                                  {ch.sections.map((sec, secIdx) => (
-                                    <li key={sec.id}>
-                                      <span className="book-modal__sec-num">{idx + 1}.{secIdx + 1}</span>
-                                      <span>{sec.title}</span>
-                                      <span className="book-modal__sec-time">({sec.minutes}m)</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Quests Preview */}
-                {activeModalBook.quests.length > 0 && (
-                  <div className="book-modal__quests-section">
-                    <h3 className="book-modal__section-heading">Tantangan Proyek &amp; Kode QR</h3>
-                    <div className="book-modal__quests-grid">
-                      {activeModalBook.quests.map((q) => (
-                        <div key={q.slug} className="book-modal__quest-item">
-                          <span className="book-modal__quest-kind">{q.kind.replace("_", " ")}</span>
-                          <strong className="book-modal__quest-title">{q.title}</strong>
-                          <span className="book-modal__quest-xp">+{q.xp} XP</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {/* Quick Shelf Selector Pills (1st click pulls out, 2nd click opens detail popup) */}
+              <div className="bookshelf-quick-strip" role="group" aria-label="Pilih dan buka detail buku">
+                {visibleBooks.map((book) => {
+                  const isPulled = pulledBookId === book.slug;
+                  const isFree = (book.priceIdr ?? 0) === 0;
+                  return (
+                    <button
+                      key={book.slug}
+                      type="button"
+                      aria-pressed={isPulled}
+                      onClick={() => handleQuickPillClick(book.slug)}
+                      className={`bookshelf-quick-pill ${isPulled ? "bookshelf-quick-pill--active" : ""}`}
+                    >
+                      <span className="bookshelf-quick-pill__name">
+                        {SHORT_TITLES[book.slug] ?? book.levelLabel}
+                      </span>
+                      <span className="bookshelf-quick-pill__price">
+                        {isPulled ? "Buka Detail ->" : isFree ? "Gratis" : priceLabel(book.priceIdr ?? 0)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
-      )}
+      </section>
+
+      {/* Torn paper transition: Dark Bookshelf Stage -> Subtle Paper Margin before Footer Edge */}
+      <TornPaperEdge variant="dark-to-paper" index={1} />
+
+      {/* Portaled Dimmed Modal Dialog so Header (Masthead) is also Dimmed */}
+      {popupNode}
     </div>
   );
 }

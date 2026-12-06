@@ -30,6 +30,7 @@ const PUBLIC_NAV = [
   { href: "/books", label: "Books" },
   { href: "/pricing", label: "Pricing" },
   { href: "/playground", label: "Playground" },
+  { href: "/chat", label: "AI Chat" },
   { href: "/help", label: "Help" },
 ];
 
@@ -37,6 +38,7 @@ const APP_NAV = [
   { href: "/app", label: "Dashboard" },
   { href: "/books", label: "Books" },
   { href: "/playground", label: "Playground" },
+  { href: "/chat", label: "AI Chat" },
   { href: "/app/quests", label: "Quests" },
   { href: "/help", label: "Help" },
 ];

@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import type { Plan, PlanId } from "@/content/plans";
+import { Fragment, useActionState, useState } from "react";
+import type { Plan } from "@/content/plans";
 import { PRICING_MATRIX, PRICELIST_PLANS } from "@/content/plans";
 import { createCheckout } from "@/app/(marketing)/pricing/actions";
 import { idleState } from "@/lib/validation";
@@ -13,7 +13,6 @@ interface Props {
 
 export function InteractivePricingTable({ plans = PRICELIST_PLANS }: Props) {
   const [state, action, pending] = useActionState(createCheckout, idleState);
-  const [activePlan, setActivePlan] = useState<PlanId>("bundle");
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
   const categories = ["all", ...PRICING_MATRIX.map((m) => m.category)];
@@ -24,15 +23,20 @@ export function InteractivePricingTable({ plans = PRICELIST_PLANS }: Props) {
       : PRICING_MATRIX.filter((m) => m.category === activeCategory);
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-xl)" }} data-reveal="plate">
+    <div style={{ display: "grid", gap: "var(--space-lg)" }} data-reveal="plate">
       {/* Category Filter Pills */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)", alignItems: "center" }}>
-        <span style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", fontWeight: 600, marginRight: "var(--space-2xs)" }}>
-          Kategori Fitur:
-        </span>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "var(--space-xs)",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
         {categories.map((cat) => {
           const isSelected = activeCategory === cat;
-          const label = cat === "all" ? "Semua Fitur" : cat;
+          const label = cat === "all" ? "Semua" : cat;
           return (
             <button
               key={cat}
@@ -54,7 +58,7 @@ export function InteractivePricingTable({ plans = PRICELIST_PLANS }: Props) {
         })}
       </div>
 
-      {/* Interactive Table Container */}
+      {/* Clean Single-Table Pricing Comparison */}
       <div
         className="panel"
         style={{
@@ -67,82 +71,108 @@ export function InteractivePricingTable({ plans = PRICELIST_PLANS }: Props) {
       >
         <div className="tbl__scroll" style={{ overflowX: "auto" }}>
           <table
-            className="tbl"
             style={{
               width: "100%",
-              borderCollapse: "separate",
-              borderSpacing: 0,
+              minWidth: "780px",
+              tableLayout: "fixed",
+              borderCollapse: "collapse",
               fontSize: "var(--text-sm)",
             }}
           >
+            <colgroup>
+              <col style={{ width: "26%" }} />
+              {plans.map((plan) => (
+                <col key={plan.id} style={{ width: `${74 / plans.length}%` }} />
+              ))}
+            </colgroup>
+
             <thead>
               <tr>
                 <th
+                  scope="col"
                   style={{
-                    width: "280px",
-                    minWidth: "240px",
                     padding: "var(--space-lg)",
+                    textAlign: "left",
+                    verticalAlign: "middle",
                     background: "var(--color-paper-3)",
-                    borderBottom: "2px solid var(--color-rule)",
-                    verticalAlign: "bottom",
+                    borderBottom: "1px solid var(--color-rule)",
                   }}
                 >
-                  <span style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", fontWeight: 600 }}>
-                    PILIHAN PAKET
-                  </span>
-                  <div style={{ fontSize: "var(--text-lg)", fontWeight: 800, marginTop: "var(--space-3xs)" }}>
-                    Fitur &amp; Kemampuan
+                  <div style={{ fontSize: "var(--text-md)", fontWeight: 800, color: "var(--color-ink)" }}>
+                    Perbandingan Paket
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "var(--text-xs)",
+                      fontWeight: 500,
+                      color: "var(--color-muted)",
+                      marginTop: "4px",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    Pilih akses yang sesuai kebutuhan belajar Anda.
                   </div>
                 </th>
 
                 {plans.map((plan) => {
-                  const isSelected = activePlan === plan.id;
                   const isFeatured = plan.id === "bundle" || plan.featured;
 
                   return (
                     <th
                       key={plan.id}
-                      onClick={() => setActivePlan(plan.id)}
-                      onMouseEnter={() => setActivePlan(plan.id)}
+                      scope="col"
                       style={{
                         padding: "var(--space-lg) var(--space-md)",
                         textAlign: "center",
-                        minWidth: "200px",
-                        cursor: "pointer",
-                        background: isSelected
-                          ? "color-mix(in oklab, var(--color-accent) 14%, var(--color-paper-3))"
-                          : isFeatured
-                            ? "var(--color-paper-2)"
-                            : "var(--color-paper-3)",
-                        borderBottom: "2px solid var(--color-rule)",
-                        borderInline: isSelected ? "2px solid var(--color-accent)" : "1px solid var(--color-rule)",
-                        transition: "background var(--dur-micro) var(--ease-out)",
+                        verticalAlign: "top",
+                        background: isFeatured
+                          ? "color-mix(in oklab, var(--color-accent) 9%, var(--color-paper-3))"
+                          : "var(--color-paper-3)",
+                        borderBottom: "1px solid var(--color-rule)",
+                        borderLeft: "1px solid var(--color-rule)",
                       }}
                     >
-                      <div style={{ display: "grid", gap: "var(--space-2xs)", justifyItems: "center" }}>
-                        {plan.badge ? (
-                          <span
-                            className="chip"
-                            style={{
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              background: isFeatured
-                                ? "var(--color-forest)"
-                                : "var(--color-paper-2)",
-                              color: isFeatured ? "#ffffff" : "var(--color-ink-2)",
-                              padding: "2px 8px",
-                            }}
-                          >
-                            {plan.badge}
-                          </span>
-                        ) : null}
+                      <div style={{ display: "grid", gap: "8px", justifyItems: "center" }}>
+                        {/* Fixed-height badge slot so every title, price, and button aligns horizontally */}
+                        <div style={{ height: "22px", display: "flex", alignItems: "center" }}>
+                          {isFeatured && plan.badge ? (
+                            <span
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                padding: "2px 10px",
+                                borderRadius: "999px",
+                                background: "var(--color-accent)",
+                                color: "var(--color-accent-ink)",
+                                lineHeight: 1.4,
+                              }}
+                            >
+                              {plan.badge}
+                            </span>
+                          ) : null}
+                        </div>
 
-                        <div style={{ fontWeight: 800, fontSize: "var(--text-md)", color: "var(--color-ink)" }}>
+                        <div
+                          style={{
+                            fontWeight: 800,
+                            fontSize: "var(--text-sm)",
+                            color: "var(--color-ink)",
+                            minHeight: "20px",
+                          }}
+                        >
                           {plan.title}
                         </div>
 
-                        <div style={{ display: "flex", alignItems: "baseline", gap: "var(--space-3xs)" }}>
-                          <span className="num" style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-xl)", fontWeight: 900 }}>
+                        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: "4px", flexWrap: "wrap" }}>
+                          <span
+                            className="num"
+                            style={{
+                              fontFamily: "var(--font-display)",
+                              fontSize: "var(--text-xl)",
+                              fontWeight: 900,
+                              color: "var(--color-ink)",
+                            }}
+                          >
                             {priceLabel(plan.priceIdr)}
                           </span>
                           <span style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
@@ -150,14 +180,14 @@ export function InteractivePricingTable({ plans = PRICELIST_PLANS }: Props) {
                           </span>
                         </div>
 
-                        <form action={action} style={{ width: "100%", marginTop: "var(--space-xs)" }}>
+                        <form action={action} style={{ width: "100%", marginTop: "6px" }}>
                           <input type="hidden" name="planId" value={plan.id} />
                           <button
                             type="submit"
-                            className={isFeatured ? "btn" : "btn btn--quiet btn--sm"}
+                            className={isFeatured ? "btn btn--sm" : "btn btn--quiet btn--sm"}
                             disabled={pending}
                             aria-busy={pending}
-                            style={{ width: "100%", justifyContent: "center", fontSize: "var(--text-xs)" }}
+                            style={{ width: "100%", justifyContent: "center" }}
                           >
                             {plan.cta}
                           </button>
@@ -171,94 +201,77 @@ export function InteractivePricingTable({ plans = PRICELIST_PLANS }: Props) {
 
             <tbody>
               {filteredMatrix.map((catGroup) => (
-                <tr key={catGroup.category} style={{ background: "transparent" }}>
-                  <td colSpan={plans.length + 1} style={{ padding: 0 }}>
-                    <div
+                <Fragment key={catGroup.category}>
+                  <tr>
+                    <th
+                      colSpan={plans.length + 1}
+                      scope="colgroup"
                       style={{
-                        padding: "var(--space-sm) var(--space-lg)",
+                        padding: "10px var(--space-lg)",
+                        textAlign: "left",
                         background: "var(--color-paper-2)",
-                        fontWeight: 800,
+                        fontWeight: 700,
                         fontSize: "var(--text-xs)",
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
                         color: "var(--color-forest)",
-                        borderBlock: "1px solid var(--color-rule)",
+                        borderTop: "1px solid var(--color-rule)",
+                        borderBottom: "1px solid var(--color-rule)",
                       }}
                     >
                       {catGroup.category}
-                    </div>
+                    </th>
+                  </tr>
 
-                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                      <tbody>
-                        {catGroup.features.map((feat, fIdx) => (
-                          <tr
-                            key={feat.name}
+                  {catGroup.features.map((feat) => (
+                    <tr
+                      key={feat.name}
+                      style={{
+                        borderBottom: "1px solid var(--color-rule)",
+                      }}
+                    >
+                      <td
+                        style={{
+                          padding: "12px var(--space-lg)",
+                          fontWeight: 600,
+                          color: "var(--color-ink)",
+                        }}
+                      >
+                        {feat.name}
+                      </td>
+
+                      {plans.map((plan) => {
+                        const isFeatured = plan.id === "bundle" || plan.featured;
+                        const val = feat.values[plan.id];
+
+                        return (
+                          <td
+                            key={plan.id}
                             style={{
-                              borderBottom: fIdx === catGroup.features.length - 1 ? "none" : "1px solid var(--color-rule)",
+                              padding: "12px var(--space-md)",
+                              textAlign: "center",
+                              verticalAlign: "middle",
+                              background: isFeatured
+                                ? "color-mix(in oklab, var(--color-accent) 6%, var(--color-paper-3))"
+                                : "transparent",
+                              borderLeft: "1px solid var(--color-rule)",
                             }}
                           >
-                            <td
-                              style={{
-                                width: "280px",
-                                minWidth: "240px",
-                                padding: "var(--space-md) var(--space-lg)",
-                                verticalAlign: "top",
-                              }}
-                            >
-                              <div style={{ fontWeight: 600, color: "var(--color-ink)" }}>{feat.name}</div>
-                              <div style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", marginTop: "var(--space-3xs)", lineHeight: 1.4 }}>
-                                {feat.description}
-                              </div>
-                            </td>
-
-                            {plans.map((plan) => {
-                              const isSelected = activePlan === plan.id;
-                              const val = feat.values[plan.id];
-
-                              return (
-                                <td
-                                  key={plan.id}
-                                  style={{
-                                    padding: "var(--space-md)",
-                                    textAlign: "center",
-                                    verticalAlign: "middle",
-                                    minWidth: "200px",
-                                    background: isSelected
-                                      ? "color-mix(in oklab, var(--color-accent) 8%, var(--color-paper-3))"
-                                      : "transparent",
-                                    borderInline: isSelected ? "2px solid var(--color-accent)" : "1px solid var(--color-rule)",
-                                  }}
-                                >
-                                  {val === true ? (
-                                    <span style={{ color: "var(--color-forest)", fontWeight: 900, fontSize: "var(--text-md)" }}>
-                                      ✓
-                                    </span>
-                                  ) : val === false || val === undefined ? (
-                                    <span style={{ color: "var(--color-rule)", fontWeight: 700 }}>
-                                      —
-                                    </span>
-                                  ) : (
-                                    <span
-                                      className="chip"
-                                      style={{
-                                        fontSize: "11px",
-                                        fontWeight: 600,
-                                        background: isSelected ? "var(--color-forest)" : "var(--color-paper-2)",
-                                        color: isSelected ? "var(--color-paper)" : "var(--color-ink)",
-                                      }}
-                                    >
-                                      {val}
-                                    </span>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
+                            {val === true ? (
+                              <span style={{ color: "var(--color-forest)", fontWeight: 800, fontSize: "var(--text-md)" }}>
+                                ✓
+                              </span>
+                            ) : val === false || val === undefined ? (
+                              <span style={{ color: "var(--color-muted)" }}>—</span>
+                            ) : (
+                              <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-ink)" }}>
+                                {val}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </Fragment>
               ))}
             </tbody>
           </table>

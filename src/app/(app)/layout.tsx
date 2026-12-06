@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Mast } from "@/components/marketing/mast";
 import { Masthead } from "@/components/marketing/masthead";
+import { RouteTornFooterEdge } from "@/components/brand/route-torn-footer-edge";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await currentUser();
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <>
       <Masthead initialUser={session.user} initialProfile={profile} />
       <main id="main">{children}</main>
+      <RouteTornFooterEdge />
       <Mast />
     </>
   );

@@ -84,7 +84,6 @@ export default async function HomePage() {
       />
       <TornPaperEdge variant="dark-to-paper" index={4} />
       <ExploreSection />
-      <TornPaperEdge variant="paper-to-dark" index={1} />
     </>
   );
 }

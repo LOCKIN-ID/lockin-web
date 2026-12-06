@@ -1,105 +1,57 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 
 import "./playground.css";
-import { Editor } from "@/components/playground/editor";
-import { ShareButton } from "@/components/playground/share-button";
-import { Workspace } from "@/components/playground/workspace";
-import { createShellStore, serializeStore, type ShellStore } from "@/lib/playground/shell";
-import { readShareHash } from "@/lib/playground/share";
-import { sampleFor, type PanelLang } from "@/lib/playground/snippets";
+import { books } from "@/content/books";
+import { currentUser } from "@/lib/auth";
+import { PageHeaderBand } from "@/components/marketing/page-header-band";
+import { TornPaperEdge } from "@/components/brand/torn-paper";
+import { FernwayPlayground } from "@/components/playground/fernway-playground";
+import { PlaygroundPreview } from "@/components/playground/playground-preview";
+import { extractBookLessons, STARTER_LESSONS } from "@/lib/playground/lessons";
 
-const SHELL_STORAGE_KEY = "lockin.shell.guest";
+export const dynamic = "force-dynamic";
 
-export default function PlaygroundPage() {
-  const [lang, setLang] = useState<PanelLang>("python");
-  const [code, setCode] = useState(() => sampleFor("python").code);
-  const [cwd, setCwd] = useState("/home/student");
-  const [shellStore, setShellStore] = useState<ShellStore | undefined>(undefined);
+export const metadata: Metadata = {
+  title: "Code Learning Playground | LOCK.IN",
+  description:
+    "Studio belajar kode interaktif dengan Python, JavaScript, HTML, dan Terminal Linux Shell di browser.",
+};
 
-  useEffect(() => {
-    let files: Record<string, string> | undefined = undefined;
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem(SHELL_STORAGE_KEY);
-        if (saved) files = JSON.parse(saved);
-      } catch {
-        // fallback
-      }
-    }
-    createShellStore(files).then(setShellStore);
-  }, []);
+export default async function PlaygroundPage() {
+  let session = null;
+  try {
+    session = await currentUser();
+  } catch {
+    // Guest visit
+  }
 
-  // Load from share hash if present
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (hash.startsWith("#s=")) {
-      readShareHash(hash).then((snippet) => {
-        if (snippet) {
-          setLang(snippet.lang as PanelLang);
-          setCode(snippet.code);
-        }
-      });
-    }
-  }, []);
-
-  const handleLangChange = (nextLang: PanelLang) => {
-    setLang(nextLang);
-    setCode(sampleFor(nextLang).code);
-  };
+  const bookLessons = extractBookLessons(books, { maxPerBook: 3 });
+  const lessons = [...STARTER_LESSONS, ...bookLessons];
 
   return (
-    <div className="pg" style={{ minHeight: "calc(100vh - 4.5rem)", padding: "var(--space-md) var(--space-lg)" }}>
-      <div style={{ maxWidth: "var(--container)", margin: "0 auto", paddingInline: "var(--gutter)" }}>
-        <header className="pg-head" data-reveal="up">
-          <div>
-            <h1 style={{ fontSize: "var(--text-2xl)", marginBottom: "var(--space-3xs)" }}>
-              Code <span className="highlight-mint">Playground</span>
-            </h1>
-            <p style={{ color: "var(--color-ink-2)", fontSize: "var(--text-sm)" }}>
-              Run HTML, JS, Python, and BusyBox Shell in-browser. Zero setup.
-            </p>
-          </div>
-          <ShareButton lang={lang} code={code} />
-        </header>
+    <div className="pg-page-root">
+      {/* Top Paper Header */}
+      <PageHeaderBand
+        title={
+          <>
+            Code <span className="highlight-mint">Playground</span>
+          </>
+        }
+        subtitle="Ruang praktik ringan untuk mempelajari Python, JavaScript, HTML, dan Linux Terminal langsung di browser tanpa setup IDE yang berat."
+      />
 
-        <div data-reveal="plate">
-          <Workspace
-          lang={lang}
-          code={code}
-          onLangChange={handleLangChange}
-          editor={
-            <Editor
-              value={code}
-              onChange={setCode}
-              lang={lang}
-              label={`${lang} code editor`}
-              minRows={18}
-            />
-          }
-          shell={
-            shellStore
-              ? {
-                  store: shellStore,
-                  cwd,
-                  onCwd: (nextCwd) => {
-                    setCwd(nextCwd);
-                    try {
-                      localStorage.setItem(
-                        SHELL_STORAGE_KEY,
-                        JSON.stringify(serializeStore(shellStore)),
-                      );
-                    } catch {
-                      // ignore
-                    }
-                  },
-                }
-              : undefined
-          }
-          />
+      <TornPaperEdge variant="paper-to-dark" index={1} />
+
+      {/* Full-bleed Forest Deep Band framing the warm-grey Fernway Studio */}
+      <section className="pg-studio-band" aria-label="Studio Code Playground">
+        <div className="container">
+          {session ? <FernwayPlayground lessons={lessons} /> : <PlaygroundPreview />}
         </div>
-      </div>
+      </section>
+
+      <TornPaperEdge variant="dark-to-paper" index={3} />
+
+      <div className="pg-bottom-paper-gap" aria-hidden="true" />
     </div>
   );
 }

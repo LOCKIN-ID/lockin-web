@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { levelForXp } from "@/lib/gamification/xp";
 import { nextNode } from "@/lib/roadmap";
 import { books } from "@/content/books";
+import { PageHeaderBand } from "@/components/marketing/page-header-band";
 
 export const metadata: Metadata = {
   title: "Dashboard | LOCK.IN",
@@ -43,35 +44,34 @@ export default async function LearnerDashboardPage() {
   const totalSections = books.reduce((sum, b) => sum + b.chapters.reduce((s, c) => s + c.sections.length, 0), 0);
 
   return (
-    <div className="section">
-      <div className="container">
-        {/* Welcome & Stats Row */}
-        <header className="pagehead" data-reveal="up">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", width: "100%", flexWrap: "wrap", gap: "var(--space-md)" }}>
-            <div>
-              <h1>Welcome back, <span className="highlight-mint">{session.user.name?.split(" ")[0] ?? "Learner"}</span></h1>
-              <p className="lead" style={{ color: "var(--color-ink-2)" }}>
-                Level {level} Engineer · Keep momentum high.
-              </p>
-            </div>
+    <>
+      <PageHeaderBand
+        title={
+          <>
+            Welcome back,{" "}
+            <span className="highlight-mint">{session.user.name?.split(" ")[0] ?? "Learner"}</span>
+          </>
+        }
+        subtitle={`Level ${level} Engineer · Keep momentum high.`}
+      />
 
-            <div style={{ display: "flex", gap: "var(--space-sm)" }}>
-              <Link href="/app/playground" className="btn btn--quiet btn--sm">
-                Open Playground
-              </Link>
-              <Link href="/app/library" className="btn btn--sm">
-                Go to Library
-              </Link>
-            </div>
+      <div className="section" style={{ paddingTop: "var(--space-xl)" }}>
+        <div className="container">
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-sm)", flexWrap: "wrap" }}>
+            <Link href="/app/playground" className="btn btn--quiet btn--sm">
+              Open Playground
+            </Link>
+            <Link href="/app/library" className="btn btn--sm">
+              Go to Library
+            </Link>
           </div>
-        </header>
 
-        {/* Highlight Stats Banner */}
-        {/* Integrated Studio Command Ribbon (Card-free workbench layout) */}
-        <div
-          data-reveal="up"
-          style={{
-            marginTop: "var(--space-xl)",
+          {/* Highlight Stats Banner */}
+          {/* Integrated Studio Command Ribbon (Card-free workbench layout) */}
+          <div
+            data-reveal="up"
+            style={{
+              marginTop: "var(--space-md)",
             background: "var(--color-paper-3)",
             border: "1px solid var(--color-rule)",
             borderRadius: "var(--radius-card)",
@@ -292,6 +292,7 @@ export default async function LearnerDashboardPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

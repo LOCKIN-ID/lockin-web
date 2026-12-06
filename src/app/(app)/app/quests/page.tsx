@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { PageHeaderBand } from "@/components/marketing/page-header-band";
 import { redeemCodeAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -43,22 +44,24 @@ export default async function QuestsPage({ searchParams }: Props) {
   const completedMap = new Map(completions.map((c) => [c.questId, c.completedAt]));
 
   return (
-    <div className="section">
-      <div className="container">
-        <header className="pagehead" data-reveal="up">
-          <h1>Quests &amp; QR Challenges</h1>
-          <p className="lead" style={{ color: "var(--color-ink-2)" }}>
-            Scan the printed QR code or enter the code below.
-          </p>
-        </header>
+    <>
+      <PageHeaderBand
+        title={
+          <>
+            Quests &amp; <span className="highlight-mint">QR Challenges</span>
+          </>
+        }
+        subtitle="Scan the printed QR code or enter the code below."
+      />
 
-        {/* Code Entry Panel */}
-        <div
-          className="panel"
-          data-reveal="plate"
-          style={{
-            marginTop: "var(--space-xl)",
-            padding: "var(--space-xl)",
+      <div className="section" style={{ paddingTop: "var(--space-xl)" }}>
+        <div className="container">
+          {/* Code Entry Panel */}
+          <div
+            className="panel"
+            data-reveal="plate"
+            style={{
+              padding: "var(--space-xl)",
             background: "var(--color-paper-3)",
             maxWidth: "680px",
           }}
@@ -176,6 +179,7 @@ export default async function QuestsPage({ searchParams }: Props) {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

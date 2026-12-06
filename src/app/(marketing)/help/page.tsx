@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HELP_ARTICLES, HELP_CATEGORIES } from "@/content/help";
-import { HelpSearchList } from "@/components/help/search-list";
-import { Helper } from "@/components/help/helper";
+import { Markdown } from "@/components/marketing/markdown";
+import { PageHeaderBand } from "@/components/marketing/page-header-band";
+import { FAQ, type FAQItem } from "@/components/ui/faq";
 
 import "./help.css";
 
@@ -12,94 +13,130 @@ export const metadata: Metadata = {
   description: "Guides, documentation, answers, and support for LOCK.IN e-books and platforms.",
 };
 
+const CATEGORY_SYNONYMS: Record<string, string> = {
+  "start-here": "mulai awal cara kerja gratis pemula pemrograman belajar jalankan kode",
+  account: "akun login masuk daftar sandi password streak sesi profil",
+  payments: "bayar pembayaran beli harga rupiah qris bank transfer kupon refund pengembalian dana",
+  "books-and-quests": "buku bab playground terminal shell python javascript html kuis quest qr lencana badge xp",
+  legal: "privasi data syarat ketentuan lisensi hak cipta",
+};
+
 export default function HelpPage() {
-  const provider = process.env.TUTOR_PROVIDER ?? "offline";
   const whatsappUrl = process.env.WHATSAPP_SUPPORT_URL ?? null;
 
-  return (
-    <div className="section">
-      <div className="container">
-        {/* Modern Knowledge Hub Header */}
-        <header className="pagehead" data-reveal="up">
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2xs)", marginBottom: "var(--space-xs)" }}>
-            <span className="chip" style={{ background: "var(--color-paper-2)", color: "var(--color-forest)", fontWeight: 700 }}>
-              Knowledge Base & Support
-            </span>
-            <span className="chip" style={{ background: "transparent", color: "var(--color-ink-2)" }}>
-              {HELP_ARTICLES.length} Articles
-            </span>
+  const categoryMap = new Map(HELP_CATEGORIES.map((c) => [c.slug, c.title]));
+
+  const faqItems: FAQItem[] = HELP_ARTICLES.map((article) => {
+    const categoryTitle = categoryMap.get(article.category) ?? article.category;
+    const extraSynonyms = CATEGORY_SYNONYMS[article.category] ?? "";
+    return {
+      id: article.slug,
+      question: article.title,
+      category: categoryTitle,
+      badge: categoryTitle,
+      searchText: `${article.summary} ${article.keywords} ${extraSynonyms} ${article.bodyMd}`,
+      answer: (
+        <div className="space-y-3">
+          <p className="m-0 font-medium text-[var(--color-ink)]">{article.summary}</p>
+          <div className="prose-help">
+            <Markdown md={article.bodyMd} />
           </div>
+          <div className="pt-1">
+            <Link
+              href={`/help/${article.slug}`}
+              className="text-xs font-bold text-[var(--color-forest)] underline underline-offset-4 hover:text-[var(--color-ink)]"
+            >
+              Buka halaman artikel penuh &rarr;
+            </Link>
+          </div>
+        </div>
+      ),
+    };
+  });
 
-          <h1>How can we <span className="highlight-mint">help you</span>?</h1>
-          <p className="lead" style={{ color: "var(--color-ink-2)" }}>
-            Guides on payments, account access, browser runtimes, QR codes, and curriculum.
-          </p>
-        </header>
+  return (
+    <>
+      <PageHeaderBand
+        title={
+          <>
+            How can we <span className="highlight-mint">help you</span>?
+          </>
+        }
+        subtitle="Guides on payments, account access, browser runtimes, QR codes, and curriculum."
+      />
 
-        {/* Category Cards, Search Console and Filtered Articles */}
-        <div style={{ marginTop: "var(--space-xl)" }} data-reveal="up">
-          <HelpSearchList articles={HELP_ARTICLES} categories={HELP_CATEGORIES} />
+      <div className="section help-page-wrap">
+        <div className="container">
+          {/* Clean EasyUI Expandable FAQ Accordion */}
+          <div>
+          <FAQ
+            items={faqItems}
+            allowMultiple
+            searchable
+            showCategories
+            variant="separated"
+            iconStyle="chevron"
+            defaultOpen={[HELP_ARTICLES[0]?.slug ?? "what-is-lockin"]}
+            searchPlaceholder="Cari jawaban (refund, python, QR code, streak, password)..."
+            className="mx-auto max-w-[820px]"
+          />
         </div>
 
-        {/* Split Support Hub: AI Coach + Human Desk */}
+        {/* Human Escalation / Ticket Desk */}
         <section className="help-support-split" data-reveal="plate">
-          {/* Column A: AI Support Coach */}
-          <div style={{ display: "grid", gap: "var(--space-md)" }}>
-            <div>
-              <h2>Ask the <span className="highlight-mint">Support Coach</span></h2>
-              <p style={{ color: "var(--color-ink-2)", maxWidth: "60ch", marginTop: "var(--space-2xs)", fontSize: "var(--text-sm)" }}>
-                Answers are drawn directly from our verified documentation and learning specifications.
-              </p>
-            </div>
-
-            <Helper provider={provider} whatsappUrl={whatsappUrl} compact />
-          </div>
-
-          {/* Column B: Human Escalation Desk */}
           <div className="help-escalation-card">
-            <div>
-              <h3 style={{ fontSize: "var(--text-xl)", margin: 0 }}>
-                Need direct human assistance?
-              </h3>
-              <p style={{ color: "var(--color-ink-2)", fontSize: "var(--text-sm)", margin: "var(--space-xs) 0 0", lineHeight: 1.5 }}>
-                When you need personalized help with order receipts, payment verification, or custom inquiries, our team handles tickets directly.
-              </p>
+            <div className="help-escalation-body">
+              <div>
+                <h3 style={{ fontSize: "var(--text-xl)", margin: 0 }}>
+                  Need direct human assistance?
+                </h3>
+                <p
+                  style={{
+                    color: "var(--color-ink-2)",
+                    fontSize: "var(--text-sm)",
+                    margin: "var(--space-xs) 0 0",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  When you need personalized help with order receipts, payment verification, or custom inquiries, our team handles tickets directly.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)" }}>
+                <Link href="/contact" className="btn">
+                  Open Support Ticket
+                </Link>
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn--quiet"
+                  >
+                    Chat via WhatsApp
+                  </a>
+                )}
+              </div>
             </div>
 
             <div className="help-escalation-meta">
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-sm)" }}>
                 <strong>Average reply</strong>
                 <span>Under 2 hours</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-sm)" }}>
                 <strong>Active days</strong>
                 <span>Monday to Saturday</span>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-sm)" }}>
                 <strong>Resolution rate</strong>
                 <span>100% of verified orders</span>
               </div>
             </div>
-
-            <div style={{ display: "grid", gap: "var(--space-xs)" }}>
-              <Link href="/contact" className="btn" style={{ width: "100%" }}>
-                Open Support Ticket
-              </Link>
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn--quiet"
-                  style={{ width: "100%" }}
-                >
-                  Chat via WhatsApp
-                </a>
-              )}
-            </div>
           </div>
         </section>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -17,11 +17,39 @@
   --color-accent-ink: oklch(31.1% 0.0626 159.5);
   --color-mint-vivid: oklch(64.86% 0.149 157.7);
   --color-focus: oklch(46.62% 0.1066 157.3);
+  --color-ring: var(--color-focus);
   --color-forest: oklch(37.59% 0.0579 150.6);
   --color-forest-deep: oklch(31.02% 0.0462 150.6);
   --color-taupe: oklch(70.21% 0.0378 51.8);
   --color-error: oklch(48% 0.17 27);
   --color-success: oklch(46% 0.1 152);
+
+  /* Semantic tokens for beUI agent/motion surfaces, mapped to LOCK.IN palette */
+  --color-background: oklch(99.07% 0.0054 95.1);
+  --color-foreground: oklch(26.15% 0.0384 157.6);
+  --color-card: oklch(99.07% 0.0054 95.1);
+  --color-card-foreground: oklch(26.15% 0.0384 157.6);
+  --color-popover: oklch(99.07% 0.0054 95.1);
+  --color-popover-foreground: oklch(26.15% 0.0384 157.6);
+  --color-primary: oklch(37.59% 0.0579 150.6);
+  --color-primary-foreground: oklch(99.07% 0.0054 95.1);
+  --color-secondary: oklch(92.68% 0.0176 96.1);
+  --color-secondary-foreground: oklch(26.15% 0.0384 157.6);
+  --color-muted-foreground: oklch(42% 0.026 154);
+  --color-border: oklch(86.31% 0.0236 93.4);
+  --color-border-strong: oklch(26.15% 0.0384 157.6 / 0.18);
+  --color-destructive: oklch(48% 0.17 27);
+  --color-destructive-foreground: oklch(99.07% 0.0054 95.1);
+  --color-warning: oklch(68% 0.15 75);
+  --color-neon: oklch(83.27% 0.1901 157.9);
+  --color-sidebar: oklch(94.5% 0.014 96.2);
+  --color-sidebar-foreground: oklch(26.15% 0.0384 157.6);
+  --color-sidebar-accent: oklch(90.5% 0.022 145);
+  --color-sidebar-accent-foreground: oklch(26.15% 0.0384 157.6);
+  --color-sidebar-border: oklch(86.31% 0.0236 93.4);
+  --color-sidebar-ring: oklch(46.62% 0.1066 157.3);
+
+  --animate-shimmer: shimmer 2.5s linear infinite;
 
   --font-title: var(--font-display);
   --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -54,6 +82,10 @@
 
 :root {
   --display-weight: 900;
+  --foreground: var(--color-foreground);
+  --muted-foreground: var(--color-muted-foreground);
+  --tooltip-arrow-fill: var(--color-ink);
+  --tooltip-arrow-stroke: var(--color-ink);
 
   --space-3xs: 2px;
   --space-2xs: 4px;
