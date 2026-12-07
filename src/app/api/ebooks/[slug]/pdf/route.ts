@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 
 import { currentUser } from "@/lib/auth";
 import { getBook } from "@/content/books";
+import { deckBySlug, deckPrice } from "@/content/decks";
 import { bookPrice } from "@/content/plans";
 import { accessFor, canOpen } from "@/lib/entitlements";
 import { parseByteRange } from "@/lib/storage/range";
@@ -14,7 +15,10 @@ export async function GET(
 ) {
   const { slug } = await context.params;
   const book = getBook(slug);
-  if (!book) {
+  // A deck has no content module: its `Book` row is the whole product, so the gate prices
+  // it from the series table instead of the book catalogue.
+  const deck = book ? undefined : deckBySlug(slug);
+  if (!book && !deck) {
     return new Response(JSON.stringify({ error: "book_not_found" }), {
       status: 404,
       headers: { "Content-Type": "application/json" },
@@ -24,7 +28,7 @@ export async function GET(
   const session = await currentUser();
   const userId = session?.user?.id;
   const access = await accessFor(userId);
-  const isAllowed = canOpen(access, { slug: book.slug, priceIdr: bookPrice(book.slug) });
+  const isAllowed = canOpen(access, { slug, priceIdr: book ? bookPrice(book.slug) : deckPrice(slug)! });
 
   if (!isAllowed) {
     if (!session) {
