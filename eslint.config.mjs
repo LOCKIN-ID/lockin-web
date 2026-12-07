@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Cloudflare worker bundle: 140 MB of built files, which the default list misses.
+    ".open-next/**",
   ]),
 ]);
 
