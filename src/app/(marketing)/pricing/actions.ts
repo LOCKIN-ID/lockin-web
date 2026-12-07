@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { currentUser } from "@/lib/auth";
+import { deckBySlug } from "@/content/decks";
 import { paymentProvider } from "@/lib/payments/gateway";
 import { createOrder } from "@/lib/payments/order";
 import { checkoutSchema, fail, type FormState } from "@/lib/validation";
@@ -30,7 +31,14 @@ export async function createCheckout(_state: FormState, form: FormData): Promise
 
   const session = await currentUser();
   if (!session) {
-    const next = parsed.data.bookSlug ? `/books/${parsed.data.bookSlug}` : "/pricing";
+    // A deck has no page of its own under `/books/<slug>`: the shelf it sits on is the
+    // page the buyer came from, so that is where signing in sends them back.
+    const deck = parsed.data.bookSlug ? deckBySlug(parsed.data.bookSlug) : undefined;
+    const next = deck
+      ? `/books?series=${deck.series}`
+      : parsed.data.bookSlug
+        ? `/books/${parsed.data.bookSlug}`
+        : "/pricing";
     redirect(`/login?next=${encodeURIComponent(next)}`);
   }
 

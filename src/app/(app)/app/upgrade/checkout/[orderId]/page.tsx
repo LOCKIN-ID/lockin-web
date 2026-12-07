@@ -3,6 +3,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 
 import { requireUser } from "@/lib/auth";
+import { deckBySlug, isDeck } from "@/content/decks";
 import { expireStaleOrders, orderFor } from "@/lib/payments/order";
 import { ORDER_WINDOW_MINUTES, paymentProvider } from "@/lib/payments/gateway";
 import { idr } from "@/lib/format";
@@ -122,9 +123,28 @@ export default async function CheckoutPage({
                     Open the library
                   </Link>
                   {order.items[0]?.kind === "book" && order.items[0].refId ? (
-                    <Link className="btn btn--quiet" href={`/app/books/${order.items[0].refId}`}>
-                      Start reading
-                    </Link>
+                    isDeck(order.items[0].refId) ? (
+                      <>
+                        <a
+                          className="btn btn--quiet"
+                          href={`/api/ebooks/${order.items[0].refId}/pdf`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Buka PDF
+                        </a>
+                        <Link
+                          className="btn btn--quiet"
+                          href={`/books?series=${deckBySlug(order.items[0].refId)!.series}`}
+                        >
+                          Lihat koleksi
+                        </Link>
+                      </>
+                    ) : (
+                      <Link className="btn btn--quiet" href={`/app/books/${order.items[0].refId}`}>
+                        Start reading
+                      </Link>
+                    )
                   ) : null}
                 </div>
               </div>
