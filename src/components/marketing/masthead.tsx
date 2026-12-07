@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Wordmark } from "@/components/brand/logo";
-import { Close, Menu } from "@/components/icons";
+import { Close, Flame, Menu } from "@/components/icons";
+import { useIntroSeen } from "@/components/motion/use-intro-seen";
 import { useSession, signOut } from "@/lib/auth-client";
 
 interface UserProp {
@@ -29,6 +30,7 @@ const PUBLIC_NAV = [
   { href: "/books", label: "Books" },
   { href: "/pricing", label: "Pricing" },
   { href: "/playground", label: "Playground" },
+  { href: "/playground#mentor", label: "AI Chat" },
   { href: "/help", label: "Help" },
 ];
 
@@ -36,6 +38,7 @@ const APP_NAV = [
   { href: "/app", label: "Dashboard" },
   { href: "/books", label: "Books" },
   { href: "/playground", label: "Playground" },
+  { href: "/app/playground?mentor=1", label: "AI Chat" },
   { href: "/app/quests", label: "Quests" },
   { href: "/help", label: "Help" },
 ];
@@ -53,10 +56,14 @@ function isCurrent(pathname: string, href: string) {
 export function Masthead({ initialUser, initialProfile }: Props = {}) {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  // On `/` the chrome waits for the hero curtain; every other route, or a tab where
+  // the curtain already played, starts visible.
+  const introSeen = useIntroSeen();
+  const introDone = !isHome || introSeen;
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(isHome);
-  const heroRevealedRef = useRef(!isHome);
+  const [hidden, setHidden] = useState(!introDone);
+  const heroRevealedRef = useRef(introDone);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { data: clientSession } = useSession();
   const user = initialUser ?? clientSession?.user;
@@ -83,6 +90,10 @@ export function Masthead({ initialUser, initialProfile }: Props = {}) {
     let lastY = typeof window !== "undefined" ? window.scrollY : 0;
 
     if (!isHomePage) {
+      heroRevealedRef.current = true;
+      setHidden(false);
+    } else if (introSeen) {
+      // The curtain already played this session: nothing to wait for.
       heroRevealedRef.current = true;
       setHidden(false);
     } else {
@@ -134,24 +145,12 @@ export function Masthead({ initialUser, initialProfile }: Props = {}) {
       lastY = currentY;
     };
 
-    // Delayed slide-down entrance: hero reveals first, then navbar slides down from top
-    // Synchronized: slides down at the EXACT same time (5.2s) as the paragraph & buttons!
-    const onHeroRevealed = () => {
-      const timer = setTimeout(() => {
-        heroRevealedRef.current = true;
-        setHidden(false); // Triggers clean slide down from top!
-      }, 5200);
-      return () => clearTimeout(timer);
-    };
-
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("lockin:hero-revealed", onHeroRevealed);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("lockin:hero-revealed", onHeroRevealed);
     };
-  }, [pathname]);
+  }, [pathname, introSeen]);
   const handleSignOut = async () => {
     await signOut();
     router.push("/");
@@ -197,7 +196,8 @@ export function Masthead({ initialUser, initialProfile }: Props = {}) {
                   fontWeight: 700,
                 }}
               >
-                🔥 {streak}d
+                <Flame size={13} />
+                <span>{streak}d</span>
               </span>
             ) : null}
 

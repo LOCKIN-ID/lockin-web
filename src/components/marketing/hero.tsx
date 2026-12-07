@@ -3,10 +3,23 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { LockinLogoSvg, Mark } from "@/components/brand/logo";
+import { useIntroSeen } from "@/components/motion/use-intro-seen";
+import { INTRO_SEEN_CLASS, markIntroSeen } from "@/lib/intro";
 
 export function Hero() {
+  const introSeen = useIntroSeen();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [isExpanding, setIsExpanding] = useState(false);
+  // A tab that already showed the curtain starts revealed, with no animation to sit
+  // through; a tab that has not is playing it now.
+  const revealed = isUnlocked || introSeen;
+
+  useEffect(() => {
+    if (!introSeen) return;
+    // The pre-paint hint in `app/layout.tsx` has done its job: React drives the
+    // chamber from here, including the navbar's scroll behaviour.
+    document.documentElement.classList.remove(INTRO_SEEN_CLASS);
+  }, [introSeen]);
 
   // Direct DOM references for 0-lag 120fps GPU cursor tracking
   const circleRef = useRef<HTMLDivElement>(null);
@@ -16,7 +29,7 @@ export function Hero() {
 
   // Real-time GPU cursor tracking without React re-renders
   useEffect(() => {
-    if (isUnlocked) return;
+    if (revealed) return;
 
     const circle = circleRef.current;
     if (!circle) return;
@@ -80,11 +93,11 @@ export function Hero() {
       window.removeEventListener("mousemove", handleWindowMouseMove);
       document.removeEventListener("mouseleave", handleWindowMouseLeave);
     };
-  }, [isUnlocked]);
+  }, [revealed]);
 
   // Lock scrolling on document before the logo is clicked
   useEffect(() => {
-    if (!isUnlocked) {
+    if (!revealed) {
       document.documentElement.classList.add("is-hero-locked");
       document.body.classList.add("is-hero-locked");
 
@@ -123,23 +136,21 @@ export function Hero() {
       document.documentElement.classList.remove("is-hero-locked");
       document.body.classList.remove("is-hero-locked");
     }
-  }, [isUnlocked]);
+  }, [revealed]);
 
   const handleUnlock = useCallback(() => {
-    if (isExpanding || isUnlocked) return;
+    if (isExpanding || revealed) return;
     setIsExpanding(true);
     isExpandingRef.current = true;
 
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("lockin:hero-revealed"));
-    }
-
-    // Unlock document scroll at exactly 5.2s when paragraph and buttons appear
+    // The paragraph and buttons land at 5.2s; the same moment ends the curtain, locks
+    // in the reveal, and claims the tab so this intro never plays here again.
     const timer = setTimeout(() => {
       setIsUnlocked(true);
+      markIntroSeen();
     }, 5200);
     return () => clearTimeout(timer);
-  }, [isExpanding, isUnlocked]);
+  }, [isExpanding, revealed]);
 
   const handleLogoMouseEnter = () => {
     if (isExpandingRef.current) return;
@@ -155,15 +166,15 @@ export function Hero() {
 
   return (
     <section
-      className={`hero-chamber ${isExpanding ? "is-expanding" : ""} ${isUnlocked ? "is-unlocked" : ""}`}
+      className={`hero-chamber ${isExpanding ? "is-expanding" : ""} ${revealed ? "is-unlocked" : ""}`}
       aria-label="LOCK.IN Main Overview"
     >
       {/* =================================================================
           DARK INITIAL STAGE: Viewport-fixed Dead-Center Logo on Dark Green
           ================================================================= */}
-      <div className="hero-dark-stage" aria-hidden={isUnlocked}>
+      <div className="hero-dark-stage" aria-hidden={revealed}>
         {/* ONE Single Continuous Solid Cream Follower / Expanding Circle */}
-        {!isUnlocked && (
+        {!revealed && (
           <div
             ref={circleRef}
             className={`hero-cream-circle ${isExpanding ? "is-expanding-screen" : ""}`}
@@ -179,7 +190,7 @@ export function Hero() {
           onMouseLeave={handleLogoMouseLeave}
           className="hero-lock-trigger"
           aria-label="Klik untuk membuka LOCK.IN"
-          tabIndex={isUnlocked ? -1 : 0}
+          tabIndex={revealed ? -1 : 0}
         >
           {/* Pure Circular Logo Emblem ONLY (NO text, NO pulse, NO scaling) */}
           <div className="hero-lock-emblem-wrap">
@@ -192,8 +203,8 @@ export function Hero() {
           RADIAL REVEAL CANVAS: 100% Centered Sequential Layout
           ================================================================= */}
       <div
-        className={`hero-radial-canvas ${isExpanding ? "is-expanded" : ""}`}
-        aria-hidden={!isUnlocked && !isExpanding}
+        className={`hero-radial-canvas ${revealed || isExpanding ? "is-expanded" : ""}`}
+        aria-hidden={!revealed && !isExpanding}
       >
         <div className="hero-unlocked-stage">
           {/* Typographic Sequence: SHHH . . . GONNA LOCK.IN */}

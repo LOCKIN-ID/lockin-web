@@ -7,6 +7,29 @@
 @import "./tokens.css";
 @import "./base.css" layer(base);
 
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  scrollbar-width: none;
+}
+
+@utility press {
+  transition: transform 120ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
 /* Page recipes: shared across routes with design tokens */
 @layer components {
   /* One rhythm scale, three steps: a section, a route-opening band of the
@@ -442,6 +465,38 @@
     border-color: var(--color-ink);
   }
 
+  /* ---- Pre-paint state for a tab whose curtain already played ----
+     app/layout.tsx puts `intro-seen` on <html> before the first paint when this tab has
+     already shown the landing curtain, so the revealed chamber paints in that first
+     frame instead of the dark stage. Every value below mirrors its `is-unlocked` /
+     `is-expanded` counterpart exactly, so React adopting the same state changes nothing
+     on screen; React then drops the class and owns the chamber again. */
+  html.intro-seen .hero-chamber .hero-dark-stage {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  html.intro-seen .hero-chamber .hero-radial-canvas {
+    background-color: var(--color-paper);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    pointer-events: auto;
+  }
+
+  html.intro-seen .hero-chamber .hero-seq-item,
+  html.intro-seen .hero-chamber .hero-monumental-lead,
+  html.intro-seen .hero-chamber .hero-monumental-actions {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* The chrome waits for the curtain through `is-hidden`; on a seen tab there is no
+     curtain left to wait for, and React shows it before dropping the class. */
+  html.intro-seen .masthead.is-hidden {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
   .btn--outline-paper {
     background: var(--color-paper-2);
     color: var(--color-ink);
@@ -495,6 +550,47 @@
 
   /* A page head, repeated on the eight marketing routes. */
   .pagehead { padding-block: var(--space-xs) var(--space-md); display: grid; gap: var(--space-sm); justify-items: start; }
+
+  /* Dotted paper top header band matching `/books` */
+  .page-header-band {
+    background-color: var(--color-paper);
+    background-image: radial-gradient(rgba(19, 42, 29, 0.075) 1px, transparent 1px);
+    background-size: 20px 20px;
+    padding-top: calc(var(--space-3xl) + var(--space-lg));
+    padding-bottom: var(--space-xl);
+  }
+  @media (max-width: 48rem) {
+    .page-header-band {
+      padding-top: calc(var(--space-2xl) + var(--space-xl));
+      padding-bottom: var(--space-lg);
+    }
+  }
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-sm);
+    max-width: 68ch;
+    margin-inline: auto;
+  }
+  .page-header-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.6vw, 2.85rem);
+    font-weight: 800;
+    color: var(--color-ink);
+    letter-spacing: var(--tracking-display);
+    line-height: 1.06;
+    margin: 0;
+  }
+  .page-header-subtitle {
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    color: var(--color-ink-2);
+    margin: 0;
+    max-width: 60ch;
+    line-height: 1.55;
+  }
 
   .rail { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   @media (min-width: 52rem) {

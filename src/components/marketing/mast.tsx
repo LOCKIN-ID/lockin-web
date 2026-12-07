@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Stamp, TaglineImage } from "@/components/brand/logo";
+import { Stamp } from "@/components/brand/logo";
 
 /**
  * The mast: forest-deep ground, the stacked lockup above four link columns, and
@@ -18,6 +18,7 @@ const COLUMNS = [
       { href: "/books", label: "Books" },
       { href: "/pricing", label: "Pricing" },
       { href: "/playground", label: "Playground" },
+      { href: "/playground#mentor", label: "AI Chat" },
     ],
   },
   {
@@ -47,15 +48,15 @@ const COLUMNS = [
 
 export function Mast() {
   return (
-    <footer className="band-deep section--tight">
-      <div className="container grid gap-12">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)] lg:gap-20">
-          <Stamp size={64} />
+    <footer className="band-deep" style={{ paddingBlock: "var(--space-xl) var(--space-md)" }}>
+      <div className="container grid gap-5">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)] lg:gap-14 items-start">
+          <Stamp size={44} />
           <div className="cols-4">
             {COLUMNS.map((column) => (
-              <div key={column.title} className="grid content-start gap-3">
-                <h2 className="eyebrow">{column.title}</h2>
-                <ul className="grid gap-2">
+              <div key={column.title} className="grid content-start gap-1.5">
+                <h2 className="eyebrow" style={{ fontSize: "0.72rem" }}>{column.title}</h2>
+                <ul className="grid gap-1">
                   {column.links.map((link) => (
                     <li key={link.href}>
                       <Link href={link.href} className="footer-link-slide text-sm text-paper/80">
@@ -71,8 +72,7 @@ export function Mast() {
 
         <div className="hair" />
 
-
-        <div className="flex flex-wrap justify-between gap-4 font-outlier text-xs text-paper/70">
+        <div className="flex flex-wrap justify-between gap-3 font-outlier text-xs text-paper/70">
           <p>© 2026 LOCK.IN. Prices in Indonesian rupiah (IDR).</p>
           <p>
             The playground terminal runs <code>busybox.wasm</code>, GPL-2.0, from the wasi-sh project;{" "}

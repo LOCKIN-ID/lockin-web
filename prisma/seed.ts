@@ -4,6 +4,8 @@ import { hashPassword } from "better-auth/crypto";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { books } from "../src/content/books";
+import { decks } from "../src/content/decks";
+import { deckBookRow } from "./deck-rows";
 import { BADGES } from "../src/content/badges";
 import { REWARDS } from "../src/content/rewards";
 import { HELP_ARTICLES } from "../src/content/help";
@@ -187,6 +189,18 @@ async function main() {
         },
       });
     }
+  }
+
+  // ---- deck catalogue -----------------------------------------------------
+  // A deck's row is the whole product: there is no content module behind it, so the row
+  // carries the title, the price and the PDF route, and nothing else describes it.
+  for (const [index, deck] of decks.entries()) {
+    const row = deckBookRow(deck, index);
+    await prisma.book.upsert({
+      where: { slug: deck.slug },
+      create: { slug: deck.slug, ...row },
+      update: row,
+    });
   }
 
   for (const badge of BADGES) {

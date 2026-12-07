@@ -168,7 +168,7 @@ export const adminBookSchema = z.object({
   slug: slugField,
   priceIdr: z.coerce.number().int().min(0).max(5_000_000),
   compareAtIdr: z.coerce.number().int().min(0).max(5_000_000).optional(),
-  bandToken: z.enum(["forest", "mint", "taupe"]),
+  bandToken: z.enum(["forest", "mint", "taupe", "paper"]),
   published: z.coerce.boolean(),
 });
 

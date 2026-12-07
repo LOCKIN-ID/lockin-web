@@ -52,6 +52,10 @@ prisma/*.db-wal
 
 # generated artefacts
 public/ebooks/*.pdf
+# the deck PDFs are shipped, not generated: their only source is the author's zip
+!public/ebooks/aie-*.pdf
+!public/ebooks/he-*.pdf
+!public/ebooks/modul-*.pdf
 public/busybox.wasm
 
 # audit tools and test renders

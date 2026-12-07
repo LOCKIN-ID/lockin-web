@@ -163,6 +163,29 @@ describe("pricing", () => {
     const onSale = await quoteFor(userId, { bookSlug: "intermediate" });
     expect(onSale.ok && onSale.quote.totalIdr).toBe(99000);
   });
+
+  it("sells a deck at its series price, once", async () => {
+    const userId = await makeUser(db.prisma);
+    await db.prisma.book.create({
+      data: {
+        slug: "aie-01-llm-dari-dalam", title: "LLM dari Dalam", tier: "beginner",
+        levelLabel: "AI Engineering · Deck 01", blurb: "Deck.", promise: "Deck.",
+        pageCount: 9, priceIdr: 29000, compareAtIdr: 49000, coverPath: "",
+        bandToken: "forest", pdfPath: "/api/ebooks/aie-01-llm-dari-dalam/pdf",
+        sortOrder: 101, publishedAt: new Date(),
+      },
+    });
+
+    const first = await quoteFor(userId, { bookSlug: "aie-01-llm-dari-dalam" });
+    expect(first.ok && first.quote.totalIdr).toBe(29000);
+
+    await db.prisma.entitlement.create({
+      data: { userId, kind: "book", refId: "aie-01-llm-dari-dalam", grantedAt: new Date() },
+    });
+    const again = await quoteFor(userId, { bookSlug: "aie-01-llm-dari-dalam" });
+    expect(again.ok).toBe(false);
+    if (!again.ok) expect(again.reason).toContain("already in your library");
+  });
 });
 
 describe("settlement", () => {

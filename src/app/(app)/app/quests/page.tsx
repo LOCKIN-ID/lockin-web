@@ -46,7 +46,9 @@ export default async function QuestsPage({ searchParams }: Props) {
     <div className="section">
       <div className="container">
         <header className="pagehead" data-reveal="up">
-          <h1>Quests &amp; QR Challenges</h1>
+          <h1>
+            Quests &amp; <span className="highlight-mint">QR Challenges</span>
+          </h1>
           <p className="lead" style={{ color: "var(--color-ink-2)" }}>
             Scan the printed QR code or enter the code below.
           </p>

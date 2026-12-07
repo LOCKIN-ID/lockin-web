@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { Wordmark } from "@/components/brand/logo";
+import { TornPaperEdge } from "@/components/brand/torn-paper";
+import { AdminNav } from "./admin-nav";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
@@ -20,10 +22,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          gap: "var(--space-md)",
+          flexWrap: "wrap",
+          gap: "var(--space-sm)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-xl)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-sm)", flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-xs)" }}>
             <Link href="/admin" aria-label="LOCK.IN Admin">
               <Wordmark height={20} />
@@ -33,26 +36,33 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             </span>
           </div>
 
-          <nav aria-label="Admin Navigation" style={{ display: "flex", gap: "var(--space-xs)", alignItems: "center" }}>
-            <Link href="/admin" className="chip">Overview</Link>
-            <Link href="/admin/books" className="chip">Books</Link>
-            <Link href="/admin/quests" className="chip">Quests</Link>
-            <Link href="/admin/orders" className="chip">Orders</Link>
-            <Link href="/admin/users" className="chip">Users</Link>
-            <Link href="/admin/email" className="chip">Email</Link>
-            <Link href="/admin/tickets" className="chip">Tickets</Link>
-            <Link href="/admin/help" className="chip">Help Articles</Link>
-          </nav>
+          <AdminNav />
         </div>
 
-        <div>
-          <Link href="/app" className="btn btn--quiet btn--sm">
-            &larr; Exit to App
-          </Link>
-        </div>
+        <Link href="/app" className="btn btn--quiet btn--sm">
+          &larr; Exit to App
+        </Link>
       </header>
 
       <main style={{ flex: 1 }}>{children}</main>
+
+      <TornPaperEdge variant="paper-to-dark" index={4} />
+      <footer
+        className="band-deep"
+        style={{
+          padding: "var(--space-md) var(--space-xl)",
+          fontSize: "var(--text-xs)",
+          color: "rgba(241, 241, 235, 0.82)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "var(--space-sm)",
+        }}
+      >
+        <span>LOCK.IN Admin Operations</span>
+        <span>All actions audited against live database records.</span>
+      </footer>
     </div>
   );
 }
