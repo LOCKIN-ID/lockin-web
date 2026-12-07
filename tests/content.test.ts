@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 import { assertBookContent } from "../src/content/assert";
 import { printPageCount } from "../src/content/define";
@@ -227,5 +229,11 @@ describe("the shipped decks", () => {
     expect(() => assertDecks([one, one])).toThrow(/duplicate deck slug/);
     expect(() => assertDecks([{ ...one, minutes: 0 }])).toThrow(/minutes/);
     expect(() => assertDecks([{ ...one, series: "nope" as never }])).toThrow(/series/);
+  });
+
+  it("ships one committed PDF for every deck slug", () => {
+    for (const deck of decks) {
+      expect(existsSync(join(process.cwd(), "public", "ebooks", `${deck.slug}.pdf`))).toBe(true);
+    }
   });
 });
