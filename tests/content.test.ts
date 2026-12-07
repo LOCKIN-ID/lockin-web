@@ -6,6 +6,8 @@ import { assertBookContent } from "../src/content/assert";
 import { printPageCount } from "../src/content/define";
 import { books, getBook } from "../src/content";
 import { assertDecks, decks, deckBySlug, deckPrice, deckSpineLabel, resolveSeries, SERIES } from "../src/content/decks";
+import { deckBookRow } from "../prisma/deck-rows";
+import { adminBookSchema } from "../src/lib/validation";
 import type { Block, BookContent, BookDraft, ChapterDraft, QuestKind } from "../src/content/types";
 import { defineBook } from "../src/content/define";
 
@@ -235,5 +237,33 @@ describe("the shipped decks", () => {
     for (const deck of decks) {
       expect(existsSync(join(process.cwd(), "public", "ebooks", `${deck.slug}.pdf`))).toBe(true);
     }
+  });
+
+  it("ships a row the till can sell, for every deck in the table", () => {
+    const first = decks[0];
+    const row = deckBookRow(first, 0);
+    expect(row.priceIdr).toBe(SERIES[first.series].priceIdr);
+    expect(row.compareAtIdr).toBe(SERIES[first.series].compareAtIdr);
+    expect(row.bandToken).toBe(SERIES[first.series].band);
+    expect(row.pdfPath).toBe(`/api/ebooks/${first.slug}/pdf`);
+    expect(row.coverPath).toBe("");
+    expect(row.publishedAt).toBeInstanceOf(Date);
+    expect(row.sortOrder).toBe(100);
+    expect(row.levelLabel).toBe("AI Engineering · Deck 01");
+    expect(deckBookRow(deckBySlug("he-01-kenapa-agen-gagal-dan-harness")!, 12).levelLabel).toBe("Harness · Deck 01");
+    expect(new Set(decks.map((deck, index) => deckBookRow(deck, index).sortOrder)).size).toBe(26);
+    // The cover's fourth level word has no column of its own; it folds into `expert`.
+    expect(deckBookRow(deckBySlug("modul-03-interlock-fsm-safety")!, 25).tier).toBe("expert");
+    expect(decks.filter((deck) => deckBookRow(deck, 0).bandToken === "paper")).toHaveLength(4);
+  });
+
+  it("accepts a deck's paper band in the admin book form", () => {
+    const parsed = adminBookSchema.safeParse({
+      slug: "modul-01-openplc-v2",
+      priceIdr: 29000,
+      bandToken: "paper",
+      published: true,
+    });
+    expect(parsed.success).toBe(true);
   });
 });
