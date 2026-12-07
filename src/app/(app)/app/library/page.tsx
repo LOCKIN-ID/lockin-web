@@ -6,6 +6,8 @@ import { books } from "@/content/books";
 import { bookPrice } from "@/content/plans";
 import { accessFor, canOpen } from "@/lib/entitlements";
 import { BookPlate } from "@/components/app/book-plate";
+import { DeckPlate } from "@/components/app/deck-plate";
+import { SERIES, decks } from "@/content/decks";
 
 export const metadata: Metadata = {
   title: "My Library | LOCK.IN",
@@ -32,6 +34,11 @@ export default async function LibraryPage() {
   const isOpen = (slug: string) => canOpen(access, { slug, priceIdr: bookPrice(slug) });
 
   const openBooks = books.filter((book) => isOpen(book.slug));
+  // A deck has no chapters to track, so it gets its own shelf: without it the checkout's
+  // "Buka library" lands on a page that never mentions what was just bought.
+  const ownedDecks = decks.filter((deck) =>
+    canOpen(access, { slug: deck.slug, priceIdr: SERIES[deck.series].priceIdr }),
+  );
   // The filled control belongs to the book the reader is already inside.
   const primarySlug =
     openBooks.length > 0
@@ -45,8 +52,8 @@ export default async function LibraryPage() {
       <header className="page-intro">
         <h1 className="title-display">My Library</h1>
         <p className="context-line">
-          {openBooks.length} dari {books.length} e-book terbuka · {progressRows.length} bagian
-          selesai
+          {openBooks.length + ownedDecks.length} dari {books.length + decks.length} koleksi
+          terbuka · {progressRows.length} bagian selesai
         </p>
       </header>
 
@@ -70,6 +77,22 @@ export default async function LibraryPage() {
           );
         })}
       </div>
+
+      {ownedDecks.length > 0 ? (
+        <section className="dash-shelf" aria-labelledby="library-decks-title">
+          <div className="dash-head">
+            <h2 id="library-decks-title" className="dash-head__title">
+              Deck cetak
+            </h2>
+            <span className="context-line">{ownedDecks.length} modul terbuka</span>
+          </div>
+          <div className="cols-3">
+            {ownedDecks.map((deck) => (
+              <DeckPlate key={deck.slug} deck={deck} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

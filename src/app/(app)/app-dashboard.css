@@ -601,6 +601,17 @@
   border-color: var(--color-accent);
 }
 
+/* A deck has no jacket artwork: its cover is the spine recipe, typeset from the title. */
+.bookplate__cover-spine {
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  padding: var(--space-md);
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 .bookplate__body {
   display: flex;
   flex-direction: column;
