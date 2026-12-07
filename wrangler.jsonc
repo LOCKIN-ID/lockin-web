@@ -9,7 +9,11 @@
   ],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Assets are served before the Worker by default, which would hand the paid PDFs out
+    // for free. These paths go through the Worker first, where the rewrite in
+    // `next.config.ts` gates them; every other asset keeps the faster default.
+    "run_worker_first": ["/ebooks/*.pdf"]
   },
   "services": [
     {

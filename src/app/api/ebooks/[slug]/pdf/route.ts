@@ -2,12 +2,33 @@ import { existsSync, statSync, createReadStream } from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
 import { currentUser } from "@/lib/auth";
 import { getBook } from "@/content/books";
 import { deckBySlug, deckPrice } from "@/content/decks";
 import { bookPrice } from "@/content/plans";
 import { accessFor, canOpen } from "@/lib/entitlements";
 import { parseByteRange } from "@/lib/storage/range";
+
+/**
+ * The PDF as the deploy's asset binding holds it. Cloudflare has no filesystem for the
+ * copies under `public/`, so the Worker answers from the binding it already serves them
+ * with: same bytes, now behind the gate. `null` on Node, where the file was read above.
+ */
+async function readAssetPdf(slug: string): Promise<Response | null> {
+  try {
+    const assets = getCloudflareContext().env.ASSETS;
+    if (!assets) return null;
+    const response = await assets.fetch(`https://assets.local/ebooks/${slug}.pdf`);
+    if (!response.ok) return null;
+    const headers = new Headers(response.headers);
+    headers.set("Content-Disposition", `inline; filename="${slug}.pdf"`);
+    return new Response(response.body, { status: response.status, headers });
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   request: Request,
@@ -55,6 +76,8 @@ export async function GET(
   }
 
   if (!filePath) {
+    const asset = await readAssetPdf(slug);
+    if (asset) return asset;
     return new Response(JSON.stringify({ error: "pdf_not_generated" }), {
       status: 404,
       headers: { "Content-Type": "application/json" },
