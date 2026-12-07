@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { assertBookContent } from "../src/content/assert";
 import { printPageCount } from "../src/content/define";
 import { books, getBook } from "../src/content";
+import { assertDecks, decks, deckBySlug, deckPrice, deckSpineLabel, resolveSeries, SERIES } from "../src/content/decks";
 import type { Block, BookContent, BookDraft, ChapterDraft, QuestKind } from "../src/content/types";
 import { defineBook } from "../src/content/define";
 
@@ -170,5 +171,61 @@ describe("the shipped books", () => {
   it("resolves a book by slug and nothing else", () => {
     expect(getBook("expert")?.tier).toBe("expert");
     expect(getBook("nope")).toBeUndefined();
+  });
+});
+
+describe("the shipped decks", () => {
+  it("holds 26 decks, 12 / 10 / 4 across the three series, each slug and code once", () => {
+    expect(decks).toHaveLength(26);
+    expect(decks.filter((d) => d.series === "aie")).toHaveLength(12);
+    expect(decks.filter((d) => d.series === "harness")).toHaveLength(10);
+    expect(decks.filter((d) => d.series === "modul")).toHaveLength(4);
+    expect(new Set(decks.map((d) => d.slug)).size).toBe(26);
+    expect(new Set(decks.map((d) => d.code)).size).toBe(26);
+    for (const deck of decks) {
+      expect(deck.slug).toMatch(/^[a-z0-9-]+$/);
+      expect(deck.pageCount).toBe(9);
+      expect(deck.minutes).toBeGreaterThanOrEqual(10);
+      expect(deck.title.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("sells every deck for one series price, in a brand tone", () => {
+    for (const [series, meta] of Object.entries(SERIES)) {
+      expect(meta.priceIdr).toBe(29000);
+      expect(meta.compareAtIdr).toBe(49000);
+      expect(meta.spine).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(meta.promise.length).toBeGreaterThan(20);
+      expect(series).toMatch(/^(aie|harness|modul)$/);
+    }
+    expect(deckPrice("aie-01-llm-dari-dalam")).toBe(29000);
+    expect(deckPrice("not-a-deck")).toBeNull();
+  });
+
+  it("quotes copy the project's rules allow: no em dash, no curly quotes", () => {
+    for (const deck of decks) {
+      expect(deck.blurb).not.toMatch(/[—‘’“”]/);
+    }
+  });
+
+  it("names a spine from the code without the LCK- prefix", () => {
+    const deck = deckBySlug("aie-01-llm-dari-dalam");
+    expect(deck).toBeDefined();
+    expect(deckSpineLabel(deck!)).toBe("AIE-01 · LLM dari Dalam");
+    expect(deckSpineLabel({ ...deck!, title: "Pelatihan dan Sampling" })).toBe("AIE-01 · Pelatihan dan Sampling");
+  });
+
+  it("falls back to the first series on a stale filter value", () => {
+    expect(resolveSeries("harness")).toBe("harness");
+    expect(resolveSeries("modul")).toBe("modul");
+    expect(resolveSeries("nope")).toBe("aie");
+    expect(resolveSeries(undefined)).toBe("aie");
+  });
+
+  it("refuses a table that drifts: duplicate slug, zero price, unknown series", () => {
+    const one = decks[0];
+    expect(() => assertDecks([one, one])).toThrow(/duplicate deck slug/);
+    expect(() => assertDecks([{ ...one, minutes: 0 }])).toThrow(/minutes/);
+    expect(() => assertDecks([{ ...one, series: "nope" as never }])).toThrow(/series/);
   });
 });
