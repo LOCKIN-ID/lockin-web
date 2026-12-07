@@ -33,7 +33,6 @@ export function DeckShelf({ initialSeries }: { initialSeries: DeckSeries }) {
   const [series, setSeries] = useState<DeckSeries>(initialSeries);
   const [pulledId, setPulledId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [state, action, pending] = useActionState(createCheckout, idleState);
 
   const visible = useMemo(() => decksBySeries(series), [series]);
   const openDeck = useMemo(() => visible.find((deck) => deck.slug === openId) ?? null, [visible, openId]);
@@ -167,41 +166,7 @@ export function DeckShelf({ initialSeries }: { initialSeries: DeckSeries }) {
                       </div>
                     </div>
 
-                    <div className="book-modal-hero__checkout">
-                      <div className="book-modal-hero__price-row">
-                        <span className="book-modal-hero__price-label">Akses Modul</span>
-                        <strong className="book-modal-hero__price-val">
-                          {priceLabel(SERIES[openDeck.series].priceIdr)}
-                        </strong>
-                      </div>
-
-                      <div className="book-modal-hero__actions">
-                        <form action={action} style={{ width: "100%" }}>
-                          <input type="hidden" name="bookSlug" value={openDeck.slug} />
-                          <input type="hidden" name="channel" value="qris" />
-                          <button
-                            type="submit"
-                            disabled={pending}
-                            aria-busy={pending}
-                            className="book-modal-cta book-modal-cta--primary"
-                          >
-                            {`Beli · ${priceLabel(SERIES[openDeck.series].priceIdr)}`}
-                          </button>
-                        </form>
-                        {state.message ? (
-                          <p
-                            role="status"
-                            style={{
-                              marginTop: "var(--space-xs)",
-                              color: "var(--color-muted)",
-                              fontSize: "var(--text-sm)",
-                            }}
-                          >
-                            {state.message}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
+                    <DeckBuyForm deck={openDeck} />
                   </div>
 
                   <div className="book-modal-content">
@@ -352,5 +317,48 @@ export function DeckShelf({ initialSeries }: { initialSeries: DeckSeries }) {
 
       {popupNode}
     </section>
+  );
+}
+
+// Inside the card, which is keyed by deck slug: a close, a reopen or a series switch
+// remounts it, so a refusal never outlives the deck it was about.
+function DeckBuyForm({ deck }: { deck: Deck }) {
+  const [state, action, pending] = useActionState(createCheckout, idleState);
+  const price = priceLabel(SERIES[deck.series].priceIdr);
+
+  return (
+    <div className="book-modal-hero__checkout">
+      <div className="book-modal-hero__price-row">
+        <span className="book-modal-hero__price-label">Akses Modul</span>
+        <strong className="book-modal-hero__price-val">{price}</strong>
+      </div>
+
+      <div className="book-modal-hero__actions">
+        <form action={action} style={{ width: "100%" }}>
+          <input type="hidden" name="bookSlug" value={deck.slug} />
+          <input type="hidden" name="channel" value="qris" />
+          <button
+            type="submit"
+            disabled={pending}
+            aria-busy={pending}
+            className="book-modal-cta book-modal-cta--primary"
+          >
+            {`Beli · ${price}`}
+          </button>
+        </form>
+        {state.message ? (
+          <p
+            role="status"
+            style={{
+              marginTop: "var(--space-xs)",
+              color: "var(--color-muted)",
+              fontSize: "var(--text-sm)",
+            }}
+          >
+            {state.message}
+          </p>
+        ) : null}
+      </div>
+    </div>
   );
 }
